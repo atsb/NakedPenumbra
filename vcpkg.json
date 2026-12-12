@@ -3,7 +3,20 @@
   "version-string": "1.0.0",
   "description": "Penumbra: Overture port using SDL3 and GLSL",
   "dependencies": [
-    "sdl3",
+    {
+      "name": "sdl3",
+      "default-features": false
+    },
+    {
+      "name": "sdl3",
+      "default-features": false,
+      "features": [
+        "x11",
+        "wayland",
+        "udev"
+      ],
+      "platform": "linux"
+    },
     {
       "name": "sdl3-image",
       "features": [
