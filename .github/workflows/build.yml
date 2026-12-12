@@ -48,9 +48,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             ninja-build pkg-config zip unzip tar curl \
+            autoconf automake autoconf-archive libtool bison flex gperf m4 nasm \
+            python3-jinja2 libltdl-dev \
             libgl1-mesa-dev libglu1-mesa-dev \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
             libxi-dev libxinerama-dev libxss-dev libxfixes-dev \
+            libwayland-dev libxkbcommon-dev \
             libdbus-1-dev libudev-dev libasound2-dev libpulse-dev
 
       - name: Install macOS build tools
@@ -76,7 +79,16 @@ jobs:
         shell: bash
         run: |
           if [ -n "${VCPKG_INSTALLATION_ROOT:-}" ] && [ -d "${VCPKG_INSTALLATION_ROOT}/.git" ]; then
-            git -C "${VCPKG_INSTALLATION_ROOT}" pull --ff-only || true
+            git config --global --add safe.directory "${VCPKG_INSTALLATION_ROOT}"
+            if [ -w "${VCPKG_INSTALLATION_ROOT}/.git" ]; then
+              git -C "${VCPKG_INSTALLATION_ROOT}" fetch --depth 1 origin master
+              git -C "${VCPKG_INSTALLATION_ROOT}" reset --hard FETCH_HEAD
+            else
+              sudo git config --global --add safe.directory "${VCPKG_INSTALLATION_ROOT}"
+              sudo git -C "${VCPKG_INSTALLATION_ROOT}" fetch --depth 1 origin master
+              sudo git -C "${VCPKG_INSTALLATION_ROOT}" reset --hard FETCH_HEAD
+            fi
+            echo "vcpkg HEAD: $(git -C "${VCPKG_INSTALLATION_ROOT}" rev-parse --short HEAD)"
           fi
 
       - name: Configure CMake
