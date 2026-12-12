@@ -19,7 +19,7 @@
 #ifndef HPL_PHYSICS_JOINT_SCREW_H
 #define HPL_PHYSICS_JOINT_SCREW_H
 
-#include "physics/PhysicsJoint.h"
+#include "Physics/PhysicsJoint.h"
 
 namespace hpl {
 

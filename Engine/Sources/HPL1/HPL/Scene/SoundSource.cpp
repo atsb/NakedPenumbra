@@ -16,13 +16,13 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/SoundSource.h"
-#include "math/Math.h"
-#include "sound/Sound.h"
-#include "sound/SoundChannel.h"
-#include "implementation/tinyXML/tinyxml.h"
-#include "sound/SoundHandler.h"
-#include "system/String.h"
+#include "Scene/SoundSource.h"
+#include "Math/Math.h"
+#include "Sound/Sound.h"
+#include "Sound/SoundChannel.h"
+#include "Implementation/TinyXML/tinyxml.h"
+#include "Sound/SoundHandler.h"
+#include "System/String.h"
 
 
 namespace hpl {

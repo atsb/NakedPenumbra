@@ -19,9 +19,9 @@
 #ifndef HPL_ENTITY2D_H
 #define HPL_ENTITY2D_H
 
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "scene/Entity.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Scene/Entity.h"
 
 namespace hpl {
 

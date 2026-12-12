@@ -1,0 +1,119 @@
+name: Build NakedPenumbra
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            artifact_name: PenumbraOverture-windows-x64
+            vcpkg_triplet: x64-windows
+            cmake_args: "-A x64"
+            bin_dir: build/bin/Release
+          - name: macOS
+            os: macos-latest
+            artifact_name: PenumbraOverture-macos
+            vcpkg_triplet: arm64-osx-dynamic
+            cmake_args: "-G Ninja -DCMAKE_BUILD_TYPE=Release"
+            bin_dir: build/bin
+          - name: Linux x64
+            os: ubuntu-latest
+            artifact_name: PenumbraOverture-linux-x64
+            vcpkg_triplet: x64-linux
+            cmake_args: "-G Ninja -DCMAKE_BUILD_TYPE=Release"
+            bin_dir: build/bin
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux system build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ninja-build pkg-config zip unzip tar curl \
+            libgl1-mesa-dev libglu1-mesa-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxinerama-dev libxss-dev libxfixes-dev \
+            libdbus-1-dev libudev-dev libasound2-dev libpulse-dev
+
+      - name: Install macOS build tools
+        if: runner.os == 'macOS'
+        run: |
+          brew install ninja pkg-config
+
+      - name: Configure vcpkg binary cache
+        shell: bash
+        run: |
+          mkdir -p "${RUNNER_TEMP}/vcpkg-cache"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=${RUNNER_TEMP}/vcpkg-cache" >> "$GITHUB_ENV"
+
+      - name: Cache vcpkg binary artifacts
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-${{ matrix.vcpkg_triplet }}-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-${{ matrix.vcpkg_triplet }}-
+
+      - name: Update preinstalled vcpkg (if available)
+        shell: bash
+        run: |
+          if [ -n "${VCPKG_INSTALLATION_ROOT:-}" ] && [ -d "${VCPKG_INSTALLATION_ROOT}/.git" ]; then
+            git -C "${VCPKG_INSTALLATION_ROOT}" pull --ff-only || true
+          fi
+
+      - name: Configure CMake
+        shell: bash
+        run: |
+          cmake -S . -B build ${{ matrix.cmake_args }} \
+            -DVCPKG_TARGET_TRIPLET=${{ matrix.vcpkg_triplet }} \
+            -DPENUMBRA_COPY_GAME_DATA=OFF
+
+      - name: Build Release
+        shell: bash
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Verify macOS .app bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          APP="build/bin/PenumbraOverture.app"
+          test -f "$APP/Contents/Info.plist"
+          test -x "$APP/Contents/MacOS/PenumbraOverture"
+          test -d "$APP/Contents/Frameworks"
+          test -d "$APP/Contents/Resources/core"
+          plutil -lint "$APP/Contents/Info.plist"
+          otool -L "$APP/Contents/MacOS/PenumbraOverture"
+          ls -la "$APP/Contents/Frameworks"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+      - name: Stage release artifacts
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -R "${{ matrix.bin_dir }}"/* dist/
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist/
+          if-no-files-found: error

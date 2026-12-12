@@ -16,21 +16,21 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "gui/GuiPopUpMessageBox.h"
+#include "GUI/GuiPopUpMessageBox.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
-#include "graphics/FontData.h"
+#include "Graphics/FontData.h"
 
-#include "gui/Gui.h"
-#include "gui/GuiSkin.h"
-#include "gui/GuiSet.h"
+#include "GUI/Gui.h"
+#include "GUI/GuiSkin.h"
+#include "GUI/GuiSet.h"
 
-#include "gui/WidgetButton.h"
-#include "gui/WidgetLabel.h"
-#include "gui/WidgetWindow.h"
+#include "GUI/WidgetButton.h"
+#include "GUI/WidgetLabel.h"
+#include "GUI/WidgetWindow.h"
 
 namespace hpl {
 

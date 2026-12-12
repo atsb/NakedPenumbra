@@ -54,20 +54,38 @@ wstring GetExtensionW(const wstring& asFilename)
 
 string WString2String(const wstring& asWString)
 {
-		string sTemp;
-		size_t needed = wcstombs(NULL,&asWString[0],asWString.length());
-		sTemp.resize(needed);
-		wcstombs(&sTemp[0],&asWString[0],asWString.length());
-		return sTemp;
+	if(asWString.empty()) return string();
+	size_t needed = wcstombs(NULL, asWString.c_str(), 0);
+	if(needed == static_cast<size_t>(-1))
+	{
+		string sFallback;
+		sFallback.reserve(asWString.size());
+		for(size_t i = 0; i < asWString.size(); ++i)
+			sFallback.push_back(static_cast<char>(asWString[i] < 128 ? asWString[i] : '?'));
+		return sFallback;
+	}
+	string sTemp(needed, '\0');
+	if(needed > 0)
+		wcstombs(&sTemp[0], asWString.c_str(), needed);
+	return sTemp;
 }
 
 wstring String2WString(const string& asString)
 {
-		wstring wsTemp;
-		size_t needed = mbstowcs(NULL,&asString[0],asString.length());
-		wsTemp.resize(needed);
-		mbstowcs(&wsTemp[0],&asString[0],asString.length());
-		return wsTemp;
+	if(asString.empty()) return wstring();
+	size_t needed = mbstowcs(NULL, asString.c_str(), 0);
+	if(needed == static_cast<size_t>(-1))
+	{
+		wstring wsFallback;
+		wsFallback.reserve(asString.size());
+		for(size_t i = 0; i < asString.size(); ++i)
+			wsFallback.push_back(static_cast<wchar_t>(static_cast<unsigned char>(asString[i])));
+		return wsFallback;
+	}
+	wstring wsTemp(needed, L'\0');
+	if(needed > 0)
+		mbstowcs(&wsTemp[0], asString.c_str(), needed);
+	return wsTemp;
 }
 
 ///////////////////////////////////////////////////////////

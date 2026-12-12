@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/ColliderEntity.h"
+#include "Scene/ColliderEntity.h"
 
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
-#include "physics/CollideShape.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
+#include "Physics/CollideShape.h"
 
 namespace hpl {
 

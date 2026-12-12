@@ -16,10 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/CollideShapeNewton.h"
+#include "Implementation/CollideShapeNewton.h"
+#include "../../../PenumbraOverture/PenumbraOverture/StartupTrace.h"
 
-#include "physics/PhysicsWorld.h"
-#include "system/LowLevelSystem.h"
+#include "Physics/PhysicsWorld.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 
@@ -268,6 +269,7 @@ namespace hpl {
 	{
 		float vTriVec[9];
 
+        PenumbraStartupTrace("COLLISION CreateFromVertices begin tris=%d verts=%d stride=%d\n", alIndexNum / 3, alVtxNum, alVtxStride);
 		bool bOptimize = false;
 		bool bCreatedPlane = false;
 		cPlanef plane;
@@ -277,6 +279,7 @@ namespace hpl {
 		NewtonTreeCollisionBeginBuild(mpNewtonCollision);
 		for(int tri = 0; tri < alIndexNum; tri+=3)
 		{
+            if (tri > 0 && tri % 300000 == 0) PenumbraStartupTrace("COLLISION tree build progress triangles=%d/%d\n", tri / 3, alIndexNum / 3);
 			//Log("tri: %d:\n", tri/3);
 			for(int idx =0; idx < 3; idx++)
 			{
@@ -318,11 +321,14 @@ namespace hpl {
 			NewtonTreeCollisionAddFace(mpNewtonCollision,3,vTriVec,sizeof(float)*3,1);
 		}
 
+        PenumbraStartupTrace("COLLISION tree EndBuild begin tris=%d optimize=%d\n", alIndexNum / 3, bOptimize ? 1 : 0);
 		NewtonTreeCollisionEndBuild(mpNewtonCollision, bOptimize ? 1: 0);
+        PenumbraStartupTrace("COLLISION tree EndBuild returned\n");
 
 		//Set bounding box size
 		mBoundingVolume.AddArrayPoints(apVertexArray, alVtxNum);
 		mBoundingVolume.CreateFromPoints(alVtxStride);
+        PenumbraStartupTrace("COLLISION CreateFromVertices complete tris=%d\n", alIndexNum / 3);
 	}
 
 

@@ -16,19 +16,19 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "haptic/LowLevelHaptic.h"
+#include "Haptic/LowLevelHaptic.h"
 
-#include "haptic/HapticSurface.h"
-#include "haptic/HapticShape.h"
-#include "haptic/HapticForce.h"
+#include "Haptic/HapticSurface.h"
+#include "Haptic/HapticShape.h"
+#include "Haptic/HapticForce.h"
 
-#include "system/LowLevelSystem.h"
-#include "system/SystemTypes.h"
+#include "System/LowLevelSystem.h"
+#include "System/SystemTypes.h"
 
-#include "scene/Camera3D.h"
-#include "math/Math.h"
-#include "physics/PhysicsBody.h"
-#include "scene/SubMeshEntity.h"
+#include "Scene/Camera3D.h"
+#include "Math/Math.h"
+#include "Physics/PhysicsBody.h"
+#include "Scene/SubMeshEntity.h"
 
 namespace hpl {
 

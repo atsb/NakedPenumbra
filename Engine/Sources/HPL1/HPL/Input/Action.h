@@ -19,7 +19,7 @@
 #ifndef HPL_ACTION_H
 #define HPL_ACTION_H
 
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

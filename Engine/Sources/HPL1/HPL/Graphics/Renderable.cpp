@@ -16,12 +16,12 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Renderable.h"
+#include "Graphics/Renderable.h"
 
-#include "math/Math.h"
-#include "math/Frustum.h"
-#include "system/LowLevelSystem.h"
-#include "graphics/RenderList.h"
+#include "Math/Math.h"
+#include "Math/Frustum.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/RenderList.h"
 
 namespace hpl {
 

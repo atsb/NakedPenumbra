@@ -20,8 +20,8 @@
 #define HPL_GUI_SET_H
 
 #include <list>
-#include "gui/GuiTypes.h"
-#include "graphics/GraphicsTypes.h"
+#include "GUI/GuiTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

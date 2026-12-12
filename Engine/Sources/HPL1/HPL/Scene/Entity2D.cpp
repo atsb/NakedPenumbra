@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/Entity2D.h"
-#include "scene/Node2D.h"
-#include "scene/GridMap2D.h"
+#include "Scene/Entity2D.h"
+#include "Scene/Node2D.h"
+#include "Scene/GridMap2D.h"
 
 namespace hpl {
 

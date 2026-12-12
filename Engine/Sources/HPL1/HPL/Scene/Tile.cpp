@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/Tile.h"
-#include "scene/TileMap.h"
-#include "scene/TileData.h"
-#include "scene/TileSet.h"
+#include "Scene/Tile.h"
+#include "Scene/TileMap.h"
+#include "Scene/TileData.h"
+#include "Scene/TileSet.h"
 
 namespace hpl {
 

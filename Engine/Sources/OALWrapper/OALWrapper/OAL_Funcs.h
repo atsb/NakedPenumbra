@@ -17,10 +17,11 @@
 #define _OAL_FUNCS_H
 
 #ifdef WIN32
+#ifndef PENUMBRA_CMAKE_BUILD
 #pragma comment(lib, "libvorbis.lib")
 #pragma comment(lib, "libvorbisfile.lib")
 #pragma comment(lib, "openal32.lib")
-#pragma comment(lib, "SDL.lib")
+#endif
 #endif
 
 #include "OAL_Types.h"

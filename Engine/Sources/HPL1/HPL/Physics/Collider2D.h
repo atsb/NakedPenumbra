@@ -19,8 +19,8 @@
 #ifndef HPL_COLLIDER2D_H
 #define HPL_COLLIDER2D_H
 
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

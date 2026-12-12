@@ -16,18 +16,18 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/ImageEntity.h"
-#include "system/String.h"
-#include "resources/Resources.h"
-#include "system/LowLevelSystem.h"
-#include "graphics/Graphics.h"
-#include "math/Math.h"
-#include "graphics/Renderer2D.h"
-#include "graphics/RenderObject2D.h"
-#include "graphics/ImageEntityData.h"
-#include "resources/ImageEntityManager.h"
-#include "graphics/GraphicsTypes.h"
-#include "implementation/tinyXML/tinyxml.h"
+#include "Scene/ImageEntity.h"
+#include "System/String.h"
+#include "Resources/Resources.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/Graphics.h"
+#include "Math/Math.h"
+#include "Graphics/Renderer2D.h"
+#include "Graphics/RenderObject2D.h"
+#include "Graphics/ImageEntityData.h"
+#include "Resources/ImageEntityManager.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 
 

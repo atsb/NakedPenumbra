@@ -19,9 +19,9 @@
 #ifndef HPL_HAPTIC_SHAPE_H
 #define HPL_HAPTIC_SHAPE_H
 
-#include "math/MathTypes.h"
-#include "haptic/HapticTypes.h"
-#include"graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "Haptic/HapticTypes.h"
+#include"Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

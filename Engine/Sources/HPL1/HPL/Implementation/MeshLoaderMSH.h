@@ -21,9 +21,9 @@
 
 
 
-#include "math/MathTypes.h"
-#include "resources/MeshLoader.h"
-#include "graphics/VertexBuffer.h"
+#include "Math/MathTypes.h"
+#include "Resources/MeshLoader.h"
+#include "Graphics/VertexBuffer.h"
 
 class TiXmlElement;
 

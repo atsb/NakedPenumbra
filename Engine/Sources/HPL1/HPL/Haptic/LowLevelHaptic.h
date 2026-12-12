@@ -19,8 +19,8 @@
 #ifndef HPL_LOW_LEVEL_HAPTIC_H
 #define HPL_LOW_LEVEL_HAPTIC_H
 
-#include "math/MathTypes.h"
-#include "haptic/HapticTypes.h"
+#include "Math/MathTypes.h"
+#include "Haptic/HapticTypes.h"
 
 namespace hpl {
 

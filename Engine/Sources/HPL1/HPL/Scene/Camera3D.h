@@ -19,10 +19,10 @@
 #ifndef HPL_CAMERA3D_H
 #define HPL_CAMERA3D_H
 
-#include "math/MathTypes.h"
-#include "scene/Camera.h"
-#include "math/Frustum.h"
-#include "scene/Node3D.h"
+#include "Math/MathTypes.h"
+#include "Scene/Camera.h"
+#include "Math/Frustum.h"
+#include "Scene/Node3D.h"
 
 namespace hpl {
 

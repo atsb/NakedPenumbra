@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/Light2D.h"
+#include "Scene/Light2D.h"
 
-#include "scene/GridMap2D.h"
-#include "graphics/LowLevelGraphics.h"
+#include "Scene/GridMap2D.h"
+#include "Graphics/LowLevelGraphics.h"
 
 
 namespace hpl {

@@ -16,26 +16,26 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/MeshLoaderCollada.h"
+#include "Implementation/MeshLoaderCollada.h"
 
-#include "system/LowLevelSystem.h"
-#include "graphics/LowLevelGraphics.h"
-#include "graphics/VertexBuffer.h"
-#include "system/String.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Graphics/VertexBuffer.h"
+#include "System/String.h"
 
-#include "graphics/Mesh.h"
-#include "graphics/SubMesh.h"
-#include "resources/MaterialManager.h"
-#include "graphics/Material.h"
+#include "Graphics/Mesh.h"
+#include "Graphics/SubMesh.h"
+#include "Resources/MaterialManager.h"
+#include "Graphics/Material.h"
 
-#include "graphics/Bone.h"
-#include "graphics/Skeleton.h"
-#include "graphics/Animation.h"
-#include "graphics/AnimationTrack.h"
+#include "Graphics/Bone.h"
+#include "Graphics/Skeleton.h"
+#include "Graphics/Animation.h"
+#include "Graphics/AnimationTrack.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
 namespace hpl {
 
@@ -512,6 +512,23 @@ namespace hpl {
 		//TEMP: use the one in geometry directly.
 		//vExtraVtxVec = aGeometry.mvExtraVtxVec;
 
+		// Avoid zero-sized allocations followed by [0] access for malformed or
+		// empty geometry that survived parsing as a special helper object.
+		if (aGeometry.mvVertexVec.size() < 3 || aGeometry.mvIndexVec.size() < 3)
+		{
+			Warning("Cannot create vertex buffer for empty COLLADA geometry '%s'.\n", aGeometry.msName.c_str());
+			return NULL;
+		}
+		if (aGeometry.mvTangents.size() < aGeometry.mvVertexVec.size() * 4)
+		{
+			aGeometry.mvTangents.resize(aGeometry.mvVertexVec.size() * 4, 0.0f);
+			for (size_t i = 0; i + 3 < aGeometry.mvTangents.size(); i += 4)
+			{
+				aGeometry.mvTangents[i] = 1.0f;
+				aGeometry.mvTangents[i + 3] = 1.0f;
+			}
+		}
+
 		//Create vertex buffer and fill it
 		iVertexBuffer *pVtxBuff = mpLowLevelGraphics->CreateVertexBuffer(
 			eVertexFlag_Position | eVertexFlag_Normal | eVertexFlag_Texture0 | eVertexFlag_Color0 |
@@ -519,6 +536,7 @@ namespace hpl {
 			eVertexBufferDrawType_Tri, aUsageType,
 			(int)aGeometry.mvVertexVec.size(), (int)aGeometry.mvIndexVec.size());
 
+		if (pVtxBuff == NULL) return NULL;
 		pVtxBuff->SetTangents(true);
 		pVtxBuff->ResizeArray(eVertexFlag_Texture1,(int)aGeometry.mvTangents.size());
 
@@ -583,12 +601,20 @@ namespace hpl {
 				TiXmlElement *pParamElem = pTypeElem->FirstChildElement("color");
 				if(pParamElem)
 				{
-					TiXmlText *pText = pParamElem->FirstChild()->ToText();
+					TiXmlText *pText = pParamElem->FirstChild() ? pParamElem->FirstChild()->ToText() : NULL;
 					tFloatVec vColor;
-					cString::GetFloatVec(pText->Value(), vColor);
-					Light.mDiffuseColor.r = vColor[0];
-					Light.mDiffuseColor.g = vColor[1];
-					Light.mDiffuseColor.b = vColor[2];
+					if (pText) cString::GetFloatVec(pText->Value(), vColor);
+					if (vColor.size() >= 3)
+					{
+						Light.mDiffuseColor.r = vColor[0];
+						Light.mDiffuseColor.g = vColor[1];
+						Light.mDiffuseColor.b = vColor[2];
+					}
+					else
+					{
+						Warning("Ignoring incomplete COLLADA light color for '%s'.\n", Light.msName.c_str());
+						Light.mDiffuseColor = cColor(1,1);
+					}
 				}
 				else
 				{
@@ -600,8 +626,8 @@ namespace hpl {
 				pParamElem = pTypeElem->FirstChildElement("falloff_angle");
 				if(pParamElem)
 				{
-					TiXmlText *pText = pParamElem->FirstChild()->ToText();
-					Light.mfAngle = cString::ToFloat(pText->Value(),0);
+					TiXmlText *pText = pParamElem->FirstChild() ? pParamElem->FirstChild()->ToText() : NULL;
+					Light.mfAngle = pText ? cString::ToFloat(pText->Value(),0) : 0.0f;
 				}
 				else
 				{
@@ -618,17 +644,25 @@ namespace hpl {
 				for(; pParamElem; pParamElem = pParamElem->NextSiblingElement("param"))
 				{
 					tString sName = cString::ToString(pParamElem->Attribute("name"),"");
-					TiXmlText *pText = pParamElem->FirstChild()->ToText();
+					TiXmlText *pText = pParamElem->FirstChild() ? pParamElem->FirstChild()->ToText() : NULL;
 
 					if(sName == "COLOR")
 					{
 						tFloatVec vColor;
-						cString::GetFloatVec(pText->Value(), vColor);
-						Light.mDiffuseColor.r = vColor[0];
-						Light.mDiffuseColor.g = vColor[1];
-						Light.mDiffuseColor.b = vColor[2];
+						if (pText) cString::GetFloatVec(pText->Value(), vColor);
+						if (vColor.size() >= 3)
+						{
+							Light.mDiffuseColor.r = vColor[0];
+							Light.mDiffuseColor.g = vColor[1];
+							Light.mDiffuseColor.b = vColor[2];
+						}
+						else
+						{
+							Warning("Ignoring incomplete legacy COLLADA light color for '%s'.\n", Light.msName.c_str());
+							Light.mDiffuseColor = cColor(1,1);
+						}
 					}
-					else if(sName == "ANGLE")
+					else if(sName == "ANGLE" && pText)
 					{
 						Light.mfAngle = cString::ToFloat(pText->Value(),0);
 					}
@@ -838,6 +872,22 @@ namespace hpl {
 
 			cString::GetFloatVec(pText->Value(), vValVec);
 
+			// Several old COLLADA exporters leave an empty/truncated transform
+			// element in otherwise usable files. Never index its empty float vector.
+			bool bValidTransformData = true;
+			if ((sVal == "translate" || sVal == "scale") && vValVec.size() < 3)
+				bValidTransformData = false;
+			else if (sVal == "rotate" && vValVec.size() < 4)
+				bValidTransformData = false;
+			if (!bValidTransformData)
+			{
+				Warning("Ignoring truncated COLLADA '%s' transform on node '%s' (%d values).\n",
+					sVal.c_str(), pNode->msName.c_str(), (int)vValVec.size());
+				vValVec.clear();
+				pTransformElem = pTransformElem->NextSiblingElement();
+				continue;
+			}
+
 			// Translation
 			if(sVal == "translate")
 			{
@@ -940,11 +990,17 @@ namespace hpl {
 			TiXmlElement *pBindMatrixElem = pSkinElem->FirstChildElement("bind_shape_matrix");
 			if(pBindMatrixElem)
 			{
-				TiXmlText *pText = pBindMatrixElem->FirstChild()->ToText();
+				TiXmlText *pText = pBindMatrixElem->FirstChild() ? pBindMatrixElem->FirstChild()->ToText() : NULL;
 				tFloatVec vValues;
-				cString::GetFloatVec(pText->Value(), vValues);
+				if (pText) cString::GetFloatVec(pText->Value(), vValues);
 
-				Controller.m_mtxBindShapeMatrix.FromVec(&vValues[0]);
+				if (vValues.size() >= 16)
+					Controller.m_mtxBindShapeMatrix.FromVec(&vValues[0]);
+				else
+				{
+					Warning("Invalid bind_shape_matrix in COLLADA controller '%s'; using identity.\n", Controller.msId.c_str());
+					Controller.m_mtxBindShapeMatrix = cMatrixf::Identity;
+				}
 			}
 			else
 			{
@@ -1063,11 +1119,17 @@ namespace hpl {
 					//Matrices
 					else
 					{
-						Controller.mvMatrices.reserve(lCount / 16);
+						int lExpectedMatrixCount = lCount > 0 ? lCount / 16 : 0;
+						int lAvailableMatrixCount = (int)(vValVec.size() / 16);
+						int lMatrixCount = lExpectedMatrixCount < lAvailableMatrixCount ? lExpectedMatrixCount : lAvailableMatrixCount;
+						if (lMatrixCount != lExpectedMatrixCount)
+							Warning("Truncated COLLADA matrix array for controller '%s'; loading %d of %d matrices.\n",
+								Controller.msId.c_str(), lMatrixCount, lExpectedMatrixCount);
+						Controller.mvMatrices.reserve(lMatrixCount);
 
-						for(int i=0; i< (lCount / 16); i++)
+						for(int i=0; i< lMatrixCount; i++)
 						{
-							cMatrixf mtxTemp(&vValVec[i*16]);
+							cMatrixf mtxTemp(&vValVec[(size_t)i*16]);
 							Controller.mvMatrices.push_back(mtxTemp);
 						}
 					}
@@ -1106,27 +1168,51 @@ namespace hpl {
 				tIntVec vV;
 				cString::GetIntVec(pVText->Value(),vV);
 
-				int lVtx=0;
-				int lNumOfPairs = ((int)vV.size())/2;
-				int lPairCount=0;
-
+				// COLLADA's <v> stream is interleaved according to input offsets;
+				// do not assume the stride is always two. Also honour each vertex's
+				// vcount (including zero-weight vertices) so lVtx cannot walk beyond
+				// mvPairs.size() and trigger MSVC's vector-subscript assertion.
+				Controller.mvPairs.clear();
 				Controller.mvPairs.resize(vVCount.size());
-				for(int lPair=0; lPair<lNumOfPairs; ++lPair)
+				if (lJointOffset < 0 || lWeightOffset < 0)
 				{
-					cColladaJointPair Pair;
+					Warning("Invalid COLLADA vertex_weights offsets (joint=%d, weight=%d); skin weights ignored.\n",
+						lJointOffset, lWeightOffset);
+				}
+				else
+				{
+					int lStride = (lJointOffset > lWeightOffset ? lJointOffset : lWeightOffset) + 1;
+					size_t lCursor = 0;
+					bool bTruncatedPairs = false;
+					for (size_t lVertex = 0; lVertex < vVCount.size(); ++lVertex)
+					{
+						int lInfluenceCount = vVCount[lVertex];
+						if (lInfluenceCount < 0)
+						{
+							Warning("Negative COLLADA vertex influence count at vertex %d; treating as zero.\n", (int)lVertex);
+							lInfluenceCount = 0;
+						}
 
-					Pair.mlJoint = vV[lPair*2 + lJointOffset];
-					Pair.mlWeight = vV[lPair*2 + lWeightOffset];
+						for (int lInfluence = 0; lInfluence < lInfluenceCount; ++lInfluence)
+						{
+							if (lCursor + (size_t)lStride > vV.size())
+							{
+								Warning("Truncated COLLADA vertex_weights stream at vertex %d; remaining influences ignored.\n", (int)lVertex);
+								bTruncatedPairs = true;
+								break;
+							}
 
-					//Log("Pair: %d, %d vtx: %d\n",Pair.mlJoint, Pair.mlWeight,lVtx);
-
-					Controller.mvPairs[lVtx].push_back(Pair);
-
-					//Check if it is time for a new vertex.
-					lPairCount++;
-					if(lPairCount >= vVCount[lVtx]){
-						lVtx++; lPairCount =0;
+							cColladaJointPair Pair;
+							Pair.mlJoint = vV[lCursor + (size_t)lJointOffset];
+							Pair.mlWeight = vV[lCursor + (size_t)lWeightOffset];
+							Controller.mvPairs[lVertex].push_back(Pair);
+							lCursor += (size_t)lStride;
+						}
+						if (bTruncatedPairs) break;
 					}
+					if (lCursor < vV.size())
+						Warning("Ignoring %d trailing COLLADA vertex_weights integers not described by vcount.\n",
+							(int)(vV.size() - lCursor));
 				}
 			}
 		}
@@ -1426,13 +1512,31 @@ namespace hpl {
 				}
 			}
 
-			//Check so that none of the arrays are missing
-			if(Geometry.mlNormArrayIdx<0){
-				Warning("No normals for geometry '%s'\n",Geometry.msName.c_str());
+			// A missing POSITION/VERTEX source leaves mlPosArrayIdx at -1. The
+			// older loader later indexed mvArrayVec with that value, which turns
+			// malformed/empty geometry into an STL vector-subscript assertion.
+			if (Geometry.mlPosArrayIdx < 0 || (size_t)Geometry.mlPosArrayIdx >= Geometry.mvArrayVec.size())
+			{
+				Warning("No position array for geometry '%s'; skipping geometry.\n", Geometry.msName.c_str());
 				continue;
 			}
-			if(Geometry.mlTexArrayIdx<0 && Geometry.msName[0] != '_'){
-				Warning("No tex coords for geometry '%s'\n",Geometry.msName.c_str());
+
+			// Validate every source-array index before later code indexes mvArrayVec.
+			if (Geometry.mlNormArrayIdx < 0 ||
+				(size_t)Geometry.mlNormArrayIdx >= Geometry.mvArrayVec.size())
+			{
+				Warning("No valid normal array for geometry '%s'; skipping geometry.\n", Geometry.msName.c_str());
+				continue;
+			}
+			if (Geometry.mlTexArrayIdx >= 0 &&
+				(size_t)Geometry.mlTexArrayIdx >= Geometry.mvArrayVec.size())
+			{
+				Warning("Invalid texture-coordinate array for geometry '%s'; treating it as missing.\n", Geometry.msName.c_str());
+				Geometry.mlTexArrayIdx = -1;
+			}
+			if (Geometry.mlTexArrayIdx < 0 && (Geometry.msName.empty() || Geometry.msName[0] != '_'))
+			{
+				Warning("No tex coords for geometry '%s'\n", Geometry.msName.c_str());
 				continue;
 			}
 
@@ -1455,6 +1559,17 @@ namespace hpl {
 				}
 			}
 
+			// Position and normal indices are required. TEXCOORD is optional for
+			// engine-special geometry whose names start with '_'; use zero as a
+			// harmless placeholder where no texture array exists.
+			if (lTriElements <= 0 || Geometry.mlPosIdxNum < 0 || Geometry.mlPosIdxNum >= lTriElements ||
+				Geometry.mlNormIdxNum < 0 || Geometry.mlNormIdxNum >= lTriElements ||
+				(Geometry.mlTexArrayIdx >= 0 && (Geometry.mlTexIdxNum < 0 || Geometry.mlTexIdxNum >= lTriElements)))
+			{
+				Warning("Invalid triangle input offsets for geometry '%s'; skipping geometry.\n", Geometry.msName.c_str());
+				continue;
+			}
+
 			//reserve space for the indices
 			Geometry.mvIndices.reserve(lTriElements * 3);
 
@@ -1467,13 +1582,15 @@ namespace hpl {
 			TiXmlElement* pPElem = pTriElem->FirstChildElement("p");
 			while(pPElem)
 			{
-				TiXmlText *pText = pPElem->FirstChild()->ToText();
-				if(pText==NULL){ Error("No tri data found!\n"); return;}
+				TiXmlText *pText = pPElem->FirstChild() ? pPElem->FirstChild()->ToText() : NULL;
+				if(pText==NULL){ Warning("No triangle index data for geometry '%s'; skipping the remaining index block.\n", Geometry.msName.c_str()); pPElem = pPElem->NextSiblingElement("p"); continue;}
 
 				//Get the indices for the triangle
 				tIntVec vIndexArray;
 				cString::GetIntVec(pText->Value(),vIndexArray);
 
+				// lTriElements was validated before entering this loop. Do not use
+				// continue here: it would repeat forever without advancing pPElem.
 				int lTriangleNum = (int)vIndexArray.size()/ (3*lTriElements);
 				for(int triangle=0; triangle< lTriangleNum; triangle++)
 				{
@@ -1494,11 +1611,30 @@ namespace hpl {
 					}
 					else*/
 					{
+						bool bValidTriangle = true;
 						for(int i=0; i< 3; i++)
 						{
-							DataVec[i].mlVtx = vIndexArray[lTriangleAdd + i*lTriElements + Geometry.mlPosIdxNum];
-							DataVec[i].mlNorm = vIndexArray[lTriangleAdd + i*lTriElements + Geometry.mlNormIdxNum];
-							DataVec[i].mlTex = vIndexArray[lTriangleAdd + i*lTriElements + Geometry.mlTexIdxNum];
+							const size_t lBase = (size_t)lTriangleAdd + (size_t)i * (size_t)lTriElements;
+							DataVec[i].mlVtx = vIndexArray[lBase + (size_t)Geometry.mlPosIdxNum];
+							DataVec[i].mlNorm = vIndexArray[lBase + (size_t)Geometry.mlNormIdxNum];
+							DataVec[i].mlTex = Geometry.mlTexArrayIdx >= 0 ?
+								vIndexArray[lBase + (size_t)Geometry.mlTexIdxNum] : 0;
+
+							if (DataVec[i].mlVtx < 0 || (size_t)DataVec[i].mlVtx >=
+								Geometry.mvArrayVec[Geometry.mlPosArrayIdx].mvArray.size())
+								bValidTriangle = false;
+							if (DataVec[i].mlNorm < 0 || (size_t)DataVec[i].mlNorm >=
+								Geometry.mvArrayVec[Geometry.mlNormArrayIdx].mvArray.size())
+								bValidTriangle = false;
+							if (Geometry.mlTexArrayIdx >= 0 && (DataVec[i].mlTex < 0 || (size_t)DataVec[i].mlTex >=
+								Geometry.mvArrayVec[Geometry.mlTexArrayIdx].mvArray.size()))
+								bValidTriangle = false;
+						}
+						if (!bValidTriangle)
+						{
+							Warning("Skipping triangle with out-of-range vertex/normal/UV index in geometry '%s'.\n",
+								Geometry.msName.c_str());
+							continue;
 						}
 					}
 
@@ -1536,6 +1672,17 @@ namespace hpl {
 			//Split the vertices and make em usable
 			SplitVertices(Geometry,Geometry.mvExtraVtxVec,Geometry.mvVertexVec,Geometry.mvIndexVec);
 			Geometry.Clear();
+
+			// Invalid or empty input geometry can result in no surviving triangles
+			// after index validation. The old code then indexed [0] on empty vectors
+			// in both the tangent arrays and mvIndexVec, tripping MSVC's debug
+			// vector-subscript assertion while loading a level.
+			if (Geometry.mvVertexVec.size() < 3 || Geometry.mvIndexVec.size() < 3)
+			{
+				Warning("Skipping tangent generation for empty/invalid COLLADA geometry '%s'.\n", Geometry.msName.c_str());
+				Geometry.mvTangents.clear();
+				continue;
+			}
 
 			////////////////////////////////////
 			//Create Tangents
@@ -2293,8 +2440,13 @@ namespace hpl {
 	if(pCombinerElem == NULL){ Error("No combiner found!\n"); return;}
 
 	int lPairCount = cString::ToInt(pCombinerElem->Attribute("count"),0);
+	if (lPairCount < 0)
+	{
+		Warning("Invalid negative COLLADA cached controller pair count; ignoring controller weights.\n");
+		return;
+	}
 
-	aController.mvPairs.resize(lPairCount);
+	aController.mvPairs.resize((size_t)lPairCount);
 	//Log("Pair Count: %d\n",lPairCount);
 
 	//Check which element is joint and which is weight.
@@ -2335,17 +2487,31 @@ namespace hpl {
 	cString::GetIntVec(pText->Value(),vIndexArray);
 
 	//Add each pair in a list at each vertex
-	int lNumOfPairs = (int) vIndexArray.size() /2;
+	if (lPairIdx < 0 || (size_t)lPairIdx >= aController.mvPairs.size())
+	{
+		Warning("Ignoring extra COLLADA cached controller vertex %d (pair vector size %d).\n",
+			lPairIdx, (int)aController.mvPairs.size());
+		break;
+	}
+	if (aController.mlJointPairIdx < 0 || aController.mlWeightPairIdx < 0)
+	{
+		Warning("Invalid COLLADA cached controller pair offsets; skin weights ignored.\n");
+		break;
+	}
+	int lStride = (aController.mlJointPairIdx > aController.mlWeightPairIdx ?
+		aController.mlJointPairIdx : aController.mlWeightPairIdx) + 1;
+	if (lStride <= 0) break;
+	int lNumOfPairs = (int)vIndexArray.size() / lStride;
 	for(int i=0;i<lNumOfPairs;i++)
 	{
-	cColladaJointPair Pair;
-
-	Pair.mlJoint = vIndexArray[i*2 + aController.mlJointPairIdx];
-	Pair.mlWeight = vIndexArray[i*2 + aController.mlWeightPairIdx];
-
-	//Log("Pair: %d, %d\n",Pair.mlJoint, Pair.mlWeight);
-
-	aController.mvPairs[lPairIdx].push_back(Pair);
+		const size_t lJointIndex = (size_t)i * (size_t)lStride + (size_t)aController.mlJointPairIdx;
+		const size_t lWeightIndex = (size_t)i * (size_t)lStride + (size_t)aController.mlWeightPairIdx;
+		if (lJointIndex >= vIndexArray.size() || lWeightIndex >= vIndexArray.size())
+			break;
+		cColladaJointPair Pair;
+		Pair.mlJoint = vIndexArray[lJointIndex];
+		Pair.mlWeight = vIndexArray[lWeightIndex];
+		aController.mvPairs[lPairIdx].push_back(Pair);
 	}
 
 
@@ -2395,11 +2561,17 @@ namespace hpl {
 	//Get the matrix arrray
 	if(sId == sMatrixArrayName)
 	{
-	aController.mvMatrices.reserve(lCount / 16);
+	int lExpectedMatrixCount = lCount > 0 ? lCount / 16 : 0;
+	int lAvailableMatrixCount = (int)(vValVec.size() / 16);
+	int lMatrixCount = lExpectedMatrixCount < lAvailableMatrixCount ? lExpectedMatrixCount : lAvailableMatrixCount;
+	if (lMatrixCount != lExpectedMatrixCount)
+		Warning("Truncated COLLADA cached matrix array '%s'; loading %d of %d matrices.\n",
+			sId.c_str(), lMatrixCount, lExpectedMatrixCount);
+	aController.mvMatrices.reserve(lMatrixCount);
 
-	for(int i=0; i< (lCount / 16); i++)
+	for(int i=0; i< lMatrixCount; i++)
 	{
-	cMatrixf mtxTemp(&vValVec[i*16]);
+	cMatrixf mtxTemp(&vValVec[(size_t)i*16]);
 
 	aController.mvMatrices.push_back(mtxTemp);
 

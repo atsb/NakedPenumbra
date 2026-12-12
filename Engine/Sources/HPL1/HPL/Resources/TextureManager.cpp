@@ -16,16 +16,16 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/TextureManager.h"
-#include "system/String.h"
-#include "graphics/Graphics.h"
-#include "resources/Resources.h"
-#include "graphics/Texture.h"
-#include "graphics/LowLevelGraphics.h"
-#include "resources/LowLevelResources.h"
-#include "system/LowLevelSystem.h"
-#include "resources/FileSearcher.h"
-#include "graphics/Bitmap2D.h"
+#include "Resources/TextureManager.h"
+#include "System/String.h"
+#include "Graphics/Graphics.h"
+#include "Resources/Resources.h"
+#include "Graphics/Texture.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Resources/LowLevelResources.h"
+#include "System/LowLevelSystem.h"
+#include "Resources/FileSearcher.h"
+#include "Graphics/Bitmap2D.h"
 
 
 namespace hpl {

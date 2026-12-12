@@ -19,10 +19,10 @@
 #ifndef HPL_RENDERER3D_H
 #define HPL_RENDERER3D_H
 
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
-#include "graphics/Material.h"
-#include "math/Frustum.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/Material.h"
+#include "Math/Frustum.h"
 
 namespace hpl {
 

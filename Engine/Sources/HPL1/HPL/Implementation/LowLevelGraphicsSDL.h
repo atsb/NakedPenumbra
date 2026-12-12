@@ -21,17 +21,14 @@
 
 #include <GL/GLee.h>
 
-#include <Cg/cg.h>
-#include <Cg/cgGL.h>
-
-#include <SDL/SDL.h>
-#include <SDL/SDL_ttf.h>
+#include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
 // Unix's X11 Defines DestoryAll which collides with methods
 #undef DestroyAll
 
-#include "graphics/LowLevelGraphics.h"
-#include "implementation/SDLPixelFormat.h"
-#include "math/MathTypes.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Implementation/SDLPixelFormat.h"
+#include "Math/MathTypes.h"
 
 
 
@@ -72,6 +69,10 @@ namespace hpl {
 		void SetClipPlaneActive(int alIdx, bool abX);
 
 		cVector2f GetScreenSize();
+		// SDL mouse event coordinates are in window space, which can differ from
+		// the OpenGL drawable size on high-DPI displays.
+		cVector2f GetWindowSize();
+		void RefreshScreenSize();
 		cVector2f GetVirtualSize();
 		void SetVirtualSize(cVector2f avSize);
 
@@ -231,7 +232,12 @@ namespace hpl {
 
 		iBitmap2D* CreateBitmap2DFromSurface(SDL_Surface* apSurface,const tString& asType);
 
-		CGcontext GetGC_Context(){ return mCG_Context;}
+		void SetMouseGrab(bool abGrab);
+		void SynchronizeMouseGrab();
+		// Toggle between the selected fullscreen display mode and a normal window.
+		// The drawable size and OpenGL viewport are refreshed after the transition.
+		bool ToggleFullscreen();
+		SDL_Window* GetWindow() const { return mpWindow; }
 
 		void SetupGL();
 
@@ -243,26 +249,23 @@ namespace hpl {
 		int mlMultisampling;
 		int mlBpp;
 
-		//Windows stuff
-		#if defined(WIN32)
-			HGLRC mGLContext;
-			HDC   mDeviceContext;
-			HINSTANCE mhKeyTrapper;
-		#elif defined(__linux__)
-			Display *gDpy;
-			GLXContext glCtx;
-			GLXPbuffer gPBuffer;
-		#endif
+		// SDL3 owns the native window and OpenGL context on every platform.
+		SDL_Window *mpWindow;
+		SDL_GLContext mSDLGLContext;
+		bool mbMouseGrabDesired;
+		bool mbFullscreenActive;
+		int mlSelectedWidth;
+		int mlSelectedHeight;
+		int mlWindowedWidth;
+		int mlWindowedHeight;
 
 		//Gamma
-		Uint16 mvStartGammaArray[3][256];
 		float mfGammaCorrection;
 
 		//Clipping
 		cPlanef mvClipPlanes[kMaxClipPlanes];
 
 		//SDL Variables
-		SDL_Surface *mpScreen;
 		cSDLPixelFormat *mpPixelFormat;
 
 		//Vertex Array variables
@@ -291,15 +294,9 @@ namespace hpl {
 		//Texture
 		iTexture* mpCurrentTexture[MAX_TEXTUREUNITS];
 
-		//CG Compiler Variables
-		CGcontext mCG_Context;
-
 		//Multisample
 		void CheckMultisampleCaps();
-
-		//CG Helper
-		void InitCG();
-		void ExitCG();
+		void ApplyMouseGrabState(bool abWarpAfterUnlock);
 
 
 		//Batch helper

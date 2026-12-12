@@ -19,8 +19,8 @@
 #ifndef HPL_PHYSICS_JOINT_BALL_NEWTON_H
 #define HPL_PHYSICS_JOINT_BALL_NEWTON_H
 
-#include "physics/PhysicsJointBall.h"
-#include "implementation/PhysicsJointNewton.h"
+#include "Physics/PhysicsJointBall.h"
+#include "Implementation/PhysicsJointNewton.h"
 
 namespace hpl {
 

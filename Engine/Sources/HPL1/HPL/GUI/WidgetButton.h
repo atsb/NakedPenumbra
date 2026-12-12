@@ -19,7 +19,7 @@
 #ifndef HPL_WIDGET_BUTTON_H
 #define HPL_WIDGET_BUTTON_H
 
-#include "gui/Widget.h"
+#include "GUI/Widget.h"
 
 namespace hpl {
 

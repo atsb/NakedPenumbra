@@ -19,7 +19,7 @@
 #ifndef HPL_GUI_MATERIAL_H
 #define HPL_GUI_MATERIAL_H
 
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 namespace hpl {
 
 	class iLowLevelGraphics;

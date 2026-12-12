@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "input/ActionMouseButton.h"
-#include "input/Input.h"
-#include "input/Mouse.h"
+#include "Input/ActionMouseButton.h"
+#include "Input/Input.h"
+#include "Input/Mouse.h"
 
 namespace hpl
 {

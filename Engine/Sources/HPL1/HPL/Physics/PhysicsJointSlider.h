@@ -19,7 +19,7 @@
 #ifndef HPL_PHYSICS_JOINT_SLIDER_H
 #define HPL_PHYSICS_JOINT_SLIDER_H
 
-#include "physics/PhysicsJoint.h"
+#include "Physics/PhysicsJoint.h"
 
 namespace hpl {
 

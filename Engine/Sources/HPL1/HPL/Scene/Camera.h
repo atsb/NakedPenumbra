@@ -19,7 +19,7 @@
 #ifndef HPL_CAMERA_H
 #define HPL_CAMERA_H
 
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

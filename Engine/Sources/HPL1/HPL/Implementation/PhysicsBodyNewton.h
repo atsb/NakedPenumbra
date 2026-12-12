@@ -24,7 +24,7 @@
 #endif
 #include <Newton.h>
 
-#include "physics/PhysicsBody.h"
+#include "Physics/PhysicsBody.h"
 
 namespace hpl {
 

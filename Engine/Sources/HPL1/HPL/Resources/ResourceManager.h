@@ -20,7 +20,7 @@
 #define HPL_RESOURCEMANAGER_H
 
 #include <map>
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

@@ -16,18 +16,18 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "system/SerializeClass.h"
+#include "System/SerializeClass.h"
 
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
-#include "system/String.h"
+#include "System/String.h"
 
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
-#include "system/Container.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "System/Container.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 #include <stdio.h>
 

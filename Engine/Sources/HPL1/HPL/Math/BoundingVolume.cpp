@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "math/BoundingVolume.h"
+#include "Math/BoundingVolume.h"
 
-#include "math/Math.h"
-#include "graphics/LowLevelGraphics.h"
+#include "Math/Math.h"
+#include "Graphics/LowLevelGraphics.h"
 
 
 namespace hpl {

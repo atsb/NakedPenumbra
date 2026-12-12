@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/Area2D.h"
-#include "system/String.h"
-#include "physics/Body2D.h"
-#include "physics/Collider2D.h"
-#include "implementation/tinyXML/tinyxml.h"
+#include "Scene/Area2D.h"
+#include "System/String.h"
+#include "Physics/Body2D.h"
+#include "Physics/Collider2D.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 
 namespace hpl {

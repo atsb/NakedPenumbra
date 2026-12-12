@@ -19,8 +19,8 @@
 #ifndef HPL_HAPTIC_FORCE_H
 #define HPL_HAPTIC_FORCE_H
 
-#include "math/MathTypes.h"
-#include "haptic/HapticTypes.h"
+#include "Math/MathTypes.h"
+#include "Haptic/HapticTypes.h"
 
 namespace hpl {
 

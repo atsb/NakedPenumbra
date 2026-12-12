@@ -20,8 +20,8 @@
 #define HPL_NODE2D_H
 
 #include <list>
-#include "math/MathTypes.h"
-#include "scene/Node.h"
+#include "Math/MathTypes.h"
+#include "Scene/Node.h"
 
 namespace hpl {
 

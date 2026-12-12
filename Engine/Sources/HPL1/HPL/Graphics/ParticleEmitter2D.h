@@ -19,8 +19,8 @@
 /*#ifndef HPL_PARTICLE_SYSTEM_2D_H
 #define HPL_PARTICLE_SYSTEM_2D_H
 
-#include "graphics/RenderObject2D.h"
-#include "scene/Entity2D.h"
+#include "Graphics/RenderObject2D.h"
+#include "Scene/Entity2D.h"
 #include "graphics/ParticleSystem.h"
 
 

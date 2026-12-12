@@ -16,16 +16,16 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/RenderList.h"
-#include "graphics/Renderable.h"
-#include "scene/MeshEntity.h"
-#include "graphics/Material.h"
-#include "scene/Camera3D.h"
-#include "math/Math.h"
-#include "graphics/RenderState.h"
-#include "graphics/Renderer3D.h"
-#include "graphics/RendererPostEffects.h"
-#include "graphics/Graphics.h"
+#include "Graphics/RenderList.h"
+#include "Graphics/Renderable.h"
+#include "Scene/MeshEntity.h"
+#include "Graphics/Material.h"
+#include "Scene/Camera3D.h"
+#include "Math/Math.h"
+#include "Graphics/RenderState.h"
+#include "Graphics/Renderer3D.h"
+#include "Graphics/RendererPostEffects.h"
+#include "Graphics/Graphics.h"
 
 
 namespace hpl {

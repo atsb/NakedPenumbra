@@ -16,12 +16,12 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Material_BumpSpec.h"
+#include "Graphics/Material_BumpSpec.h"
 
-#include "graphics/Material_Fallback01_BaseLight.h"
-#include "graphics/Material_Fallback02_BaseLight.h"
-#include "graphics/Material_Flat.h"
-#include "graphics/Material_Alpha.h"
+#include "Graphics/Material_Fallback01_BaseLight.h"
+#include "Graphics/Material_Fallback02_BaseLight.h"
+#include "Graphics/Material_Flat.h"
+#include "Graphics/Material_Alpha.h"
 
 namespace hpl {
 

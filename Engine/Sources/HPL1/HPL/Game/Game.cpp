@@ -16,24 +16,24 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "game/Game.h"
+#include "Game/Game.h"
 
-#include "system/System.h"
-#include "system/LogicTimer.h"
-#include "system/String.h"
-#include "input/Input.h"
-#include "input/Mouse.h"
-#include "resources/Resources.h"
-#include "graphics/Graphics.h"
-#include "graphics/LowLevelGraphics.h"
-#include "game/Updater.h"
-#include "game/ScriptFuncs.h"
-#include "graphics/Renderer3D.h"
+#include "System/System.h"
+#include "System/LogicTimer.h"
+#include "System/String.h"
+#include "Input/Input.h"
+#include "Input/Mouse.h"
+#include "Resources/Resources.h"
+#include "Graphics/Graphics.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Game/Updater.h"
+#include "Game/ScriptFuncs.h"
+#include "Graphics/Renderer3D.h"
 
-#include "gui/Gui.h"
+#include "GUI/Gui.h"
 
-#include "system/LowLevelSystem.h"
-#include "game/LowLevelGameSetup.h"
+#include "System/LowLevelSystem.h"
+#include "Game/LowLevelGameSetup.h"
 
 namespace hpl {
 

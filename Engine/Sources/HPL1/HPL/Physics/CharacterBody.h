@@ -19,8 +19,8 @@
 #ifndef HPL_CHARACTER_BODY_H
 #define HPL_CHARACTER_BODY_H
 
-#include "math/MathTypes.h"
-#include "physics/PhysicsWorld.h"
+#include "Math/MathTypes.h"
+#include "Physics/PhysicsWorld.h"
 
 namespace hpl {
 

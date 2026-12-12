@@ -21,8 +21,8 @@
 
 #include <list>
 #include <vector>
-#include "gui/GuiTypes.h"
-#include "system/LowLevelSystem.h"
+#include "GUI/GuiTypes.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

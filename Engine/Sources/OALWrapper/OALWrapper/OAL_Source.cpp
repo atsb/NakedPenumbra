@@ -25,7 +25,7 @@
 #include "OAL_Helper.h"
 #include "OAL_SourceManager.h"
 
-#include <SDL/SDL_mutex.h>
+#include <SDL3/SDL.h>
 
 //--------------------------------------------------------------------------------
 

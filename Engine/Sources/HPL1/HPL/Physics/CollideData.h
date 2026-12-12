@@ -19,8 +19,8 @@
 #ifndef HPL_COLLIDE_DATA_H
 #define HPL_COLLIDE_DATA_H
 
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

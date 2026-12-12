@@ -19,10 +19,10 @@
 #ifndef HPL_BODY_H
 #define HPL_BODY_H
 
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 #include <map>
-#include "scene/Entity2D.h"
+#include "Scene/Entity2D.h"
 
 namespace hpl {
 

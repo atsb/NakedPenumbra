@@ -19,10 +19,10 @@
 #ifndef HPL_BOUNDING_VOLUME_H
 #define HPL_BOUNDING_VOLUME_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "system/SerializeClass.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "System/SerializeClass.h"
 
 namespace hpl {
 

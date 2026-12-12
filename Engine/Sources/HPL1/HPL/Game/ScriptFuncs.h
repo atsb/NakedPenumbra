@@ -19,7 +19,7 @@
 #ifndef HPL_SCRIPT_FUNCS_H
 #define HPL_SCRIPT_FUNCS_H
 
-#include "physics/PhysicsJoint.h"
+#include "Physics/PhysicsJoint.h"
 
 namespace hpl {
 

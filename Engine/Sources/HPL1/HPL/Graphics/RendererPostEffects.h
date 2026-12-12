@@ -23,8 +23,8 @@
 #include <list>
 #include <math.h>
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 
@@ -86,7 +86,7 @@ namespace hpl {
 		 */
 		void SetImageTrailAmount(float afAmount){mImageTrailData.mfAmount = afAmount;}
 
-		iTexture* GetScreenBuffer(int alNum){ return mpScreenBuffer[alNum];}
+		iTexture* GetScreenBuffer(int alNum);
 
 		void SetActive(bool abX){ mbActive = abX;}
 		bool GetActive(){ return mbActive;}
@@ -115,11 +115,15 @@ namespace hpl {
 		float GetDepthOfFieldNearPlane(){ return mfDofNearPlane;}
 		float GetDepthOfFieldFarPlane(){ return mfDofFarPlane;}
 
-		iTexture* GetFreeScreenTexture(){ return mpScreenBuffer[mImageTrailData.mlCurrentBuffer==0?1:0];}
+		iTexture* GetFreeScreenTexture();
 
 		void RenderBlurTexture(iTexture *apDestination, iTexture *apSource,float afBlurAmount);
 
 	private:
+		/* SDL3 windowed/fullscreen toggles can change the drawable size after
+           construction. Screen-capture textures must follow that size or
+           rectangle-texture sampling in refraction/bloom reads the wrong area. */
+		bool EnsureScreenBuffersMatchSize();
 		void RenderImageTrail();
 
 		void RenderBloom();

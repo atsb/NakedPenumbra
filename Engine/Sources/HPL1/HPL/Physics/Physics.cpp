@@ -16,19 +16,19 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "physics/Physics.h"
-#include "physics/LowLevelPhysics.h"
+#include "Physics/Physics.h"
+#include "Physics/LowLevelPhysics.h"
 
-#include "physics/PhysicsWorld.h"
-#include "physics/SurfaceData.h"
-#include "system/LowLevelSystem.h"
-#include "system/String.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/SurfaceData.h"
+#include "System/LowLevelSystem.h"
+#include "System/String.h"
 
-#include "haptic/Haptic.h"
-#include "haptic/HapticSurface.h"
-#include "haptic/LowLevelHaptic.h"
+#include "Haptic/Haptic.h"
+#include "Haptic/HapticSurface.h"
+#include "Haptic/LowLevelHaptic.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 namespace hpl {
 

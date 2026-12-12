@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "game/EngineTypes.h"
+#include "Game/EngineTypes.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

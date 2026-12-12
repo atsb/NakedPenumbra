@@ -16,16 +16,16 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/MaterialManager.h"
-#include "system/String.h"
-#include "system/System.h"
-#include "graphics/Graphics.h"
-#include "resources/TextureManager.h"
-#include "resources/Resources.h"
-#include "graphics/Material.h"
-#include "system/LowLevelSystem.h"
-#include "graphics/MaterialHandler.h"
-#include "implementation/tinyXML/tinyxml.h"
+#include "Resources/MaterialManager.h"
+#include "System/String.h"
+#include "System/System.h"
+#include "Graphics/Graphics.h"
+#include "Resources/TextureManager.h"
+#include "Resources/Resources.h"
+#include "Graphics/Material.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/MaterialHandler.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 
 

@@ -19,9 +19,9 @@
 #ifndef HPL_FRAMEBITMAP_H
 #define HPL_FRAMEBITMAP_H
 
-#include "resources/FrameBase.h"
-#include "system/BinTree.h"
-#include "math/MathTypes.h"
+#include "Resources/FrameBase.h"
+#include "System/BinTree.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

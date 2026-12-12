@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/GfxObject.h"
+#include "Graphics/GfxObject.h"
 
-#include "graphics/Material.h"
+#include "Graphics/Material.h"
 
 
 namespace hpl {

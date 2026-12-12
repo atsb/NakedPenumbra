@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/ConfigFile.h"
-#include "system/String.h"
-#include "system/LowLevelSystem.h"
-#include "resources/FileSearcher.h"
-#include "implementation/tinyXML/tinyxml.h"
+#include "Resources/ConfigFile.h"
+#include "System/String.h"
+#include "System/LowLevelSystem.h"
+#include "Resources/FileSearcher.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 #include <stdio.h>
 

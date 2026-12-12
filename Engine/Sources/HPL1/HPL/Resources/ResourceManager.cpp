@@ -16,14 +16,14 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/ResourceManager.h"
-#include "system/String.h"
+#include "Resources/ResourceManager.h"
+#include "System/String.h"
 
-#include "resources/LowLevelResources.h"
-#include "resources/FileSearcher.h"
-#include "resources/ResourceBase.h"
+#include "Resources/LowLevelResources.h"
+#include "Resources/FileSearcher.h"
+#include "Resources/ResourceBase.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
 #include <algorithm>
 

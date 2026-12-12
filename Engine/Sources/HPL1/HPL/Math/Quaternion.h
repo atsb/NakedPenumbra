@@ -19,8 +19,8 @@
 #ifndef HPL_QUATERNION_H
 #define HPL_QUATERNION_H
 
-#include "math/Vector3.h"
-#include "math/Matrix.h"
+#include "Math/Vector3.h"
+#include "Math/Matrix.h"
 
 namespace hpl {
 

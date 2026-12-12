@@ -19,8 +19,8 @@
 #ifndef HPL_PHYSICS_JOINT_SLIDER_NEWTON_H
 #define HPL_PHYSICS_JOINT_SLIDER_NEWTON_H
 
-#include "physics/PhysicsJointSlider.h"
-#include "implementation/PhysicsJointNewton.h"
+#include "Physics/PhysicsJointSlider.h"
+#include "Implementation/PhysicsJointNewton.h"
 
 namespace hpl {
 

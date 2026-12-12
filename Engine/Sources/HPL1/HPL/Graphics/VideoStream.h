@@ -19,8 +19,8 @@
 #ifndef HPL_VIDEO_STREAM_H
 #define HPL_VIDEO_STREAM_H
 
-#include "graphics/GraphicsTypes.h"
-#include "resources/ResourceBase.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Resources/ResourceBase.h"
 
 namespace hpl {
 

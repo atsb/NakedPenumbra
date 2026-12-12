@@ -21,8 +21,8 @@
 
 #include <vector>
 #include <list>
-#include "system/SystemTypes.h"
-#include "input/Keyboard.h"
+#include "System/SystemTypes.h"
+#include "Input/Keyboard.h"
 
 namespace hpl {
 

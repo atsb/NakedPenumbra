@@ -23,7 +23,7 @@
 #include <list>
 #include <map>
 
-#include "system/MemoryManager.h"
+#include "System/MemoryManager.h"
 
 namespace hpl {
 

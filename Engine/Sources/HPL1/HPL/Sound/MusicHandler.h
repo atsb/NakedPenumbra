@@ -20,7 +20,7 @@
 #define HPL_MUSICHANDLER_H
 
 #include <list>
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

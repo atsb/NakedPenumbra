@@ -17,12 +17,12 @@
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include <assert.h>
-#include "scene/TileSet.h"
-#include "system/LowLevelSystem.h"
-#include "resources/Resources.h"
-#include "graphics/MeshCreator.h"
-#include "implementation/tinyXML/tinyxml.h"
-#include "graphics/MaterialHandler.h"
+#include "Scene/TileSet.h"
+#include "System/LowLevelSystem.h"
+#include "Resources/Resources.h"
+#include "Graphics/MeshCreator.h"
+#include "Implementation/TinyXML/tinyxml.h"
+#include "Graphics/MaterialHandler.h"
 
 
 namespace hpl {

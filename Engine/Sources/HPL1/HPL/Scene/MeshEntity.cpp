@@ -16,39 +16,39 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/MeshEntity.h"
+#include "Scene/MeshEntity.h"
 
-#include "resources/Resources.h"
-#include "resources/MaterialManager.h"
-#include "resources/MeshManager.h"
-#include "resources/AnimationManager.h"
-#include "graphics/VertexBuffer.h"
-#include "graphics/Material.h"
-#include "graphics/Mesh.h"
-#include "graphics/SubMesh.h"
-#include "graphics/RenderList.h"
+#include "Resources/Resources.h"
+#include "Resources/MaterialManager.h"
+#include "Resources/MeshManager.h"
+#include "Resources/AnimationManager.h"
+#include "Graphics/VertexBuffer.h"
+#include "Graphics/Material.h"
+#include "Graphics/Mesh.h"
+#include "Graphics/SubMesh.h"
+#include "Graphics/RenderList.h"
 
-#include "resources/MeshLoaderHandler.h"
-#include "resources/FileSearcher.h"
+#include "Resources/MeshLoaderHandler.h"
+#include "Resources/FileSearcher.h"
 
-#include "graphics/Animation.h"
-#include "graphics/AnimationTrack.h"
-#include "graphics/Skeleton.h"
-#include "graphics/Bone.h"
-#include "graphics/BoneState.h"
+#include "Graphics/Animation.h"
+#include "Graphics/AnimationTrack.h"
+#include "Graphics/Skeleton.h"
+#include "Graphics/Bone.h"
+#include "Graphics/BoneState.h"
 
-#include "scene/AnimationState.h"
-#include "scene/NodeState.h"
-#include "scene/Scene.h"
-#include "scene/World3D.h"
-#include "scene/SoundEntity.h"
+#include "Scene/AnimationState.h"
+#include "Scene/NodeState.h"
+#include "Scene/Scene.h"
+#include "Scene/World3D.h"
+#include "Scene/SoundEntity.h"
 
-#include "physics/PhysicsBody.h"
-#include "physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
+#include "Physics/PhysicsWorld.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
-#include "game/Game.h"
+#include "Game/Game.h"
 
 namespace hpl {
 

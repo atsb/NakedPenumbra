@@ -19,7 +19,7 @@
 #ifndef HPL_LOWLEVELSOUND_OPENAL_H
 #define HPL_LOWLEVELSOUND_OPENAL_H
 
-#include "sound/LowLevelSound.h"
+#include "Sound/LowLevelSound.h"
 
 class cOAL_Effect_Reverb;
 

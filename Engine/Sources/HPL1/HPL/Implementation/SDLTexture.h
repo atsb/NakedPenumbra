@@ -19,10 +19,10 @@
 #ifndef HPL_SDL_TEXTURE_H
 #define HPL_SDL_TEXTURE_H
 
-#include "graphics/Texture.h"
-#include "implementation/PBuffer.h"
-#include "implementation/LowLevelGraphicsSDL.h"
-#include "implementation/SDLBitmap2D.h"
+#include "Graphics/Texture.h"
+#include "Implementation/PBuffer.h"
+#include "Implementation/LowLevelGraphicsSDL.h"
+#include "Implementation/SDLBitmap2D.h"
 
 #include <GL/GLee.h>
 #if defined(__APPLE__)&&defined(__MACH__)
@@ -30,7 +30,7 @@
 #else
 #include <GL/glu.h>
 #endif
-#include "SDL/SDL.h"
+#include <SDL3/SDL.h>
 
 
 namespace hpl {

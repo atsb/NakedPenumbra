@@ -16,56 +16,57 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/MeshLoaderCollada.h"
+#include "Implementation/MeshLoaderCollada.h"
+#include "../../../PenumbraOverture/PenumbraOverture/StartupTrace.h"
 
-#include "system/LowLevelSystem.h"
-#include "graphics/LowLevelGraphics.h"
-#include "graphics/VertexBuffer.h"
-#include "system/String.h"
-#include "system/System.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Graphics/VertexBuffer.h"
+#include "System/String.h"
+#include "System/System.h"
 
-#include "scene/Scene.h"
-#include "scene/PortalContainer.h"
-#include "scene/World3D.h"
-#include "scene/MeshEntity.h"
-#include "scene/Light3DPoint.h"
-#include "scene/Light3DSpot.h"
-#include "scene/Node3D.h"
-#include "scene/ColliderEntity.h"
-#include "scene/SoundEntity.h"
+#include "Scene/Scene.h"
+#include "Scene/PortalContainer.h"
+#include "Scene/World3D.h"
+#include "Scene/MeshEntity.h"
+#include "Scene/Light3DPoint.h"
+#include "Scene/Light3DSpot.h"
+#include "Scene/Node3D.h"
+#include "Scene/ColliderEntity.h"
+#include "Scene/SoundEntity.h"
 
-#include "graphics/Mesh.h"
-#include "graphics/SubMesh.h"
-#include "graphics/Material.h"
+#include "Graphics/Mesh.h"
+#include "Graphics/SubMesh.h"
+#include "Graphics/Material.h"
 
-#include "resources/MaterialManager.h"
-#include "resources/MeshManager.h"
-#include "resources/Resources.h"
-#include "resources/FileSearcher.h"
+#include "Resources/MaterialManager.h"
+#include "Resources/MeshManager.h"
+#include "Resources/Resources.h"
+#include "Resources/FileSearcher.h"
 
-#include "graphics/Bone.h"
-#include "graphics/Skeleton.h"
-#include "graphics/Animation.h"
-#include "graphics/AnimationTrack.h"
+#include "Graphics/Bone.h"
+#include "Graphics/Skeleton.h"
+#include "Graphics/Animation.h"
+#include "Graphics/AnimationTrack.h"
 
-#include "graphics/BillBoard.h"
-#include "graphics/Beam.h"
-#include "graphics/ParticleSystem3D.h"
+#include "Graphics/BillBoard.h"
+#include "Graphics/Beam.h"
+#include "Graphics/ParticleSystem3D.h"
 
-#include "physics/Physics.h"
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
-#include "physics/PhysicsMaterial.h"
-#include "physics/SurfaceData.h"
+#include "Physics/Physics.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
+#include "Physics/PhysicsMaterial.h"
+#include "Physics/SurfaceData.h"
 
-#include "haptic/Haptic.h"
-#include "haptic/HapticShape.h"
-#include "haptic/HapticSurface.h"
-#include "haptic/LowLevelHaptic.h"
+#include "Haptic/Haptic.h"
+#include "Haptic/HapticShape.h"
+#include "Haptic/HapticSurface.h"
+#include "Haptic/LowLevelHaptic.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
 namespace hpl {
 
@@ -99,6 +100,7 @@ namespace hpl {
 
 	cWorld3D* cMeshLoaderCollada::LoadWorld(const tString& asFile, cScene* apScene, tWorldLoadFlag aFlags)
 	{
+        PenumbraStartupTrace("COLLADA LoadWorld begin file='%s' flags=%d\n", asFile.c_str(), static_cast<int>(aFlags));
 		//Images
 		tColladaImageVec vColladaImages;
 		//Textures
@@ -117,12 +119,16 @@ namespace hpl {
 		unsigned long lStartTime = GetApplicationTime();
 
 		//Fill the structures with collada file data
+        PenumbraStartupTrace("COLLADA FillStructures begin file='%s'\n", asFile.c_str());
 		bool bRet = FillStructures(asFile, &vColladaImages, &vColladaTextures,
 			&vColladaMaterials,&vColladaLights,
 			&vColladaGeometries,
 			NULL,NULL,
 			&ColladaScene,true);
 
+        PenumbraStartupTrace("COLLADA FillStructures returned success=%d images=%zu textures=%zu materials=%zu geometries=%zu nodes=%zu\n",
+            bRet ? 1 : 0, vColladaImages.size(), vColladaTextures.size(), vColladaMaterials.size(),
+            vColladaGeometries.size(), ColladaScene.mlstNodes.size());
 		unsigned long lTime = GetApplicationTime() - lStartTime;
 		Log("Loading collada for '%s' took: %d ms\n",asFile.c_str(),lTime);
 
@@ -179,14 +185,24 @@ namespace hpl {
 		//Iterate the nodes and add remaining objects to the scene.
 		//Log("ADD OBJECTS:\n");
 		it = ColladaScene.mRoot.mlstChildren.begin();
+        size_t rootNodeIndex = 0;
+        PenumbraStartupTrace("COLLADA root object pass begin count=%zu\n", ColladaScene.mRoot.mlstChildren.size());
 		for(; it != ColladaScene.mRoot.mlstChildren.end(); it++)
 		{
+            cColladaNode* rootNode = *it;
+            PenumbraStartupTrace("COLLADA AddSceneObjects begin idx=%zu name='%s'\n", rootNodeIndex, rootNode ? rootNode->msName.c_str() : "<null>");
 			AddSceneObjects(*it, pWorld, vColladaGeometries,vColladaLights,
 				vColladaMaterials,vColladaTextures,vColladaImages,&ColladaScene);
+            PenumbraStartupTrace("COLLADA AddSceneObjects returned idx=%zu name='%s'\n", rootNodeIndex, rootNode ? rootNode->msName.c_str() : "<null>");
+            ++rootNodeIndex;
 		}
+        PenumbraStartupTrace("COLLADA root object pass complete count=%zu\n", rootNodeIndex);
 
+        PenumbraStartupTrace("COLLADA SetUpData begin world='%s'\n", pWorld->GetName().c_str());
 		pWorld->SetUpData();
+        PenumbraStartupTrace("COLLADA SetUpData returned world='%s'\n", pWorld->GetName().c_str());
 
+        PenumbraStartupTrace("COLLADA LoadWorld complete file='%s'\n", asFile.c_str());
 		return pWorld;
 	}
 
@@ -323,8 +339,11 @@ namespace hpl {
 			for(size_t i=0; i< vColladaControllers.size();i++)
 			{
 				cColladaController &Ctrl = vColladaControllers[i];
+				if (Ctrl.mvJoints.size() != Ctrl.mvMatrices.size())
+					Warning("COLLADA controller '%s' has %d joint names but %d bind matrices; ignoring unmatched entries.\n",
+						Ctrl.msId.c_str(), (int)Ctrl.mvJoints.size(), (int)Ctrl.mvMatrices.size());
 
-				for(size_t j=0; j<Ctrl.mvJoints.size(); j++)
+				for(size_t j=0; j<Ctrl.mvJoints.size() && j<Ctrl.mvMatrices.size(); j++)
 				{
 					cBone *pBone = pSkeleton->GetBoneByName(Ctrl.mvJoints[j]);
 
@@ -427,6 +446,11 @@ namespace hpl {
 				{
 					tFloatVec vVertexVec;
 					tVertexVec &vArray = Geom.mvVertexVec;
+					if (vArray.empty())
+					{
+						Warning("Skipping empty COLLADA joint marker '%s'.\n", Geom.msName.c_str());
+						continue;
+					}
 					vVertexVec.resize(vArray.size() *3);
 
 					for(size_t vtx=0; vtx < vArray.size(); ++vtx)
@@ -706,6 +730,15 @@ namespace hpl {
 				continue;
 			}
 
+			// Malformed COLLADA input may have had every triangle discarded by
+			// the bounds checks. Do not create a zero-sized vertex buffer for it.
+			// Special helper objects above are still processed without render data.
+			if (Geom.mvVertexVec.size() < 3 || Geom.mvIndexVec.size() < 3)
+			{
+				Warning("Skipping empty COLLADA render geometry '%s' (%s).\n", Geom.msName.c_str(), Geom.msId.c_str());
+				continue;
+			}
+
 			tString sSubMeshName = Geom.msName=="" ? Geom.msId : Geom.msName;
 			cSubMesh* pSubMesh = pMesh->CreateSubMesh(sSubMeshName);
 
@@ -742,6 +775,12 @@ namespace hpl {
 			//if(vColladaControllers.empty()==false) UsageType = eVertexBufferUsageType_Stream;
 
 			iVertexBuffer *pVtxBuffer = CreateVertexBuffer(Geom, UsageType);//, vExtraVtxVec);
+			if (pVtxBuffer == NULL)
+			{
+				Warning("Skipping COLLADA submesh '%s' because its vertex buffer could not be created.\n", Geom.msName.c_str());
+				hplDelete(pMesh);
+				continue;
+			}
 			pSubMesh->SetVertexBuffer(pVtxBuffer);
 
 			//Create an extra set of vertices for shadow rendering
@@ -795,7 +834,14 @@ namespace hpl {
 			{
 				//Log("Adding vertex-bone pairs!\n");
 				//Iterate the pairs
-				for(size_t j=0; j<pCtrl->mvPairs.size(); j++)
+				size_t lSkinVertexCount = pCtrl->mvPairs.size();
+				if (lSkinVertexCount > vExtraVtxVec.size())
+				{
+					Warning("COLLADA skin pair count (%d) exceeds extra-vertex count (%d); limiting skin data.\n",
+						(int)lSkinVertexCount, (int)vExtraVtxVec.size());
+					lSkinVertexCount = vExtraVtxVec.size();
+				}
+				for(size_t j=0; j<lSkinVertexCount; j++)
 				{
 					//Get all vertices for this vertex pos
 					tColladaExtraVtxListIt ExtraIt = vExtraVtxVec[j].begin();
@@ -808,9 +854,22 @@ namespace hpl {
 						for(; PairIt != pCtrl->mvPairs[j].end(); ++PairIt)
 						{
 							cColladaJointPair &SrcPair = *PairIt;
+							if (SrcPair.mlJoint < 0 || (size_t)SrcPair.mlJoint >= pCtrl->mvJoints.size() ||
+								SrcPair.mlWeight < 0 || (size_t)SrcPair.mlWeight >= pCtrl->mvWeights.size())
+							{
+								Warning("Ignoring invalid COLLADA skin influence (joint=%d, weight=%d).\n",
+									SrcPair.mlJoint, SrcPair.mlWeight);
+								continue;
+							}
 							cVertexBonePair DestPair;
 
 							int lBoneIdx = pSkeleton->GetBoneIndexByName(pCtrl->mvJoints[SrcPair.mlJoint]);
+							if (lBoneIdx < 0)
+							{
+								Warning("Ignoring COLLADA skin influence for missing bone '%s'.\n",
+									pCtrl->mvJoints[SrcPair.mlJoint].c_str());
+								continue;
+							}
 							DestPair.boneIdx = lBoneIdx;
 							DestPair.weight = pCtrl->mvWeights[SrcPair.mlWeight];
 							DestPair.vtxIdx = Extra.mlNewVtx;
@@ -1155,8 +1214,11 @@ namespace hpl {
 			for(size_t i=0; i< vColladaControllers.size();i++)
 			{
 				cColladaController &Ctrl = vColladaControllers[i];
+				if (Ctrl.mvJoints.size() != Ctrl.mvMatrices.size())
+					Warning("COLLADA controller '%s' has %d joint names but %d bind matrices; ignoring unmatched entries.\n",
+						Ctrl.msId.c_str(), (int)Ctrl.mvJoints.size(), (int)Ctrl.mvMatrices.size());
 
-				for(size_t j=0; j<Ctrl.mvJoints.size(); j++)
+				for(size_t j=0; j<Ctrl.mvJoints.size() && j<Ctrl.mvMatrices.size(); j++)
 				{
 					cBone *pBone = pSkeleton->GetBoneByName(Ctrl.mvJoints[j]);
 
@@ -1454,6 +1516,14 @@ namespace hpl {
 												tColladaTextureVec &avColladaTextures,
 												tColladaImageVec &avColladaImages)
 	{
+		// Empty COLLADA geometry must not reach vertex-buffer, triangle-edge or
+		// physics construction. The callers already handle a missing entity.
+		if (apNode == NULL || apGeom == NULL || apGeom->mvVertexVec.size() < 3 || apGeom->mvIndexVec.size() < 3)
+		{
+			Warning("Skipping empty COLLADA static mesh entity '%s'.\n", apNode ? apNode->msName.c_str() : "[null node]");
+			return NULL;
+		}
+
 		//Get the settings "in the name"
 		tStringVec vParams;
 		tString sSepp = "_";
@@ -1484,6 +1554,12 @@ namespace hpl {
 			//Create vertex buffer
 			//tColladaExtraVtxListVec vExtraVtxVec;
 			pVtxBuffer = CreateVertexBuffer(*apGeom, eVertexBufferUsageType_Static); ///,&apNode->m_mtxWorldTransform);
+			if (pVtxBuffer == NULL)
+			{
+				Warning("Skipping static COLLADA mesh '%s' because its vertex buffer could not be created.\n", apNode->msName.c_str());
+				hplDelete(pMesh);
+				return NULL;
+			}
 
 			//Check if If the mesh casts shadows:
 			pVtxBuffer->CreateShadowDouble(true);
@@ -1554,36 +1630,41 @@ namespace hpl {
 		{
 			if(bDrawn==false){
 				pVtxBuffer = CreateVertexBuffer(*apGeom, eVertexBufferUsageType_Static);
+				if (pVtxBuffer == NULL)
+				{
+					Warning("Skipping collision mesh '%s' because its vertex buffer could not be created.\n", apNode->msName.c_str());
+					return pEntity;
+				}
 				pVtxBuffer->Transform(apNode->m_mtxWorldTransform);
 			}
 
 			iCollideShape *pShape = apWorld->GetPhysicsWorld()->CreateMeshShape(pVtxBuffer);
-			iPhysicsBody *pBody = apWorld->GetPhysicsWorld()->CreateBody(apNode->msName,pShape);
+			iPhysicsBody *pBody = pShape ? apWorld->GetPhysicsWorld()->CreateBody(apNode->msName,pShape) : NULL;
 
 			if(pBody)
 			{
 				pBody->SetMass(0);
 				pBody->SetIsSaved(false);
 				//Log("Created body %s!\n",pBody->GetName().c_str());
-			}
-			else
-			{
-				Log("Body creation failed!\n");
-			}
 
-			//Check if it blocks light
-			pBody->SetBlocksLight(true);
-			if(bDrawn)
-			{
-				if(	pEntity->IsShadowCaster()==false ||
-					(pSubMesh->GetMaterial() && pSubMesh->GetMaterial()->IsTransperant()))
+				//Check if it blocks light
+				pBody->SetBlocksLight(true);
+				if(bDrawn)
+				{
+					if(	pEntity->IsShadowCaster()==false ||
+						(pSubMesh->GetMaterial() && pSubMesh->GetMaterial()->IsTransperant()))
+					{
+						pBody->SetBlocksLight(false);
+					}
+				}
+				else
 				{
 					pBody->SetBlocksLight(false);
 				}
 			}
 			else
 			{
-				pBody->SetBlocksLight(false);
+				Log("Body creation failed for '%s'.\n", apNode->msName.c_str());
 			}
 
 			bool bBlocksSound = false;
@@ -2130,7 +2211,7 @@ namespace hpl {
 			{
 				//Get number of chars in prefix.
 				int lPrefixChars =1;
-				while(	lPrefixChars < apNode->msName.size() &&
+				while(	lPrefixChars < static_cast<int>(apNode->msName.size()) &&
 						apNode->msName[lPrefixChars]!= '_' &&
 						apNode->msName[lPrefixChars]!='\0') {
 						lPrefixChars++;
@@ -2285,10 +2366,24 @@ namespace hpl {
 
 								if(mbRestricStaticLightToSector) pLight->SetOnlyAffectInSector(true);
 
-								apWorld->GetPortalContainer()->Add(pLight, bStatic);
-
+								// Load all .lnt projection settings before adding the light. The Collada
+								// angle/range above are already set, but .lnt Aspect and NearClipPlane also
+								// change the frustum used to assign the light to portal sectors.
 								if(sLightFile != "")
 									pLight->LoadXMLProperties(sLightFile);
+
+								if(sLightFile != "" && pLight->GetTexture() == NULL)
+									Warning("Spotlight '%s' loaded from '%s' has no projection texture; projected light contribution will be black.\n",
+										sLightName.c_str(), sLightFile.c_str());
+								if(sLightFile == "boat_spotlight.lnt")
+								{
+									iTexture *pProjection = pLight->GetTexture();
+									Log("Boat cabin spotlight '%s': FOV %.3f deg, range %.3f, projection '%s'.\n",
+										sLightName.c_str(), cMath::ToDeg(pLight->GetFOV()), pLight->GetFarAttenuation(),
+										pProjection ? pProjection->GetName().c_str() : "<missing>");
+								}
+
+								apWorld->GetPortalContainer()->Add(pLight, bStatic);
 							}
 							else
 							{
@@ -2360,9 +2455,9 @@ namespace hpl {
 
 				//Get number of digits
 				lDigits =1;
-				while(	apNode->msName.length() > lStartChar+4+lDigits &&
+				while(	static_cast<int>(apNode->msName.length()) > lStartChar+4+lDigits &&
 						apNode->msName[lStartChar+4+lDigits] != '_' &&
-						apNode->msName.length() >= 7+lDigits &&
+						static_cast<int>(apNode->msName.length()) >= 7+lDigits &&
 						apNode->msName[7+lDigits] != 0)
 				{
 					lDigits++;

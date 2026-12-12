@@ -19,10 +19,10 @@
 #ifndef HPL_PARTICLE_EMITTER_3D_USER_DATA_H
 #define HPL_PARTICLE_EMITTER_3D_USER_DATA_H
 
-#include "graphics/Renderable.h"
-#include "scene/Entity3D.h"
-#include "graphics/ParticleEmitter3D.h"
-#include "physics/PhysicsWorld.h"
+#include "Graphics/Renderable.h"
+#include "Scene/Entity3D.h"
+#include "Graphics/ParticleEmitter3D.h"
+#include "Physics/PhysicsWorld.h"
 
 class TiXmlElement;
 

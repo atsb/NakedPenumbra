@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Mesh2d.h"
+#include "Graphics/Mesh2d.h"
 #include <math.h>
-#include "math/MathTypes.h"
-#include "math/Math.h"
-#include "system/MemoryManager.h"
+#include "Math/MathTypes.h"
+#include "Math/Math.h"
+#include "System/MemoryManager.h"
 
 namespace hpl {
 

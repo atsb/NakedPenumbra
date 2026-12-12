@@ -16,63 +16,66 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/World3D.h"
+#include "Scene/World3D.h"
+#include "../../../PenumbraOverture/PenumbraOverture/StartupTrace.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
-#include "system/Script.h"
-#include "system/String.h"
-#include "system/LowLevelSystem.h"
+#include "System/Script.h"
+#include "System/String.h"
+#include "System/LowLevelSystem.h"
 
-#include "math/Math.h"
-#include "math/MathTypes.h"
+#include "Math/Math.h"
+#include "Math/MathTypes.h"
 
-#include "game/Game.h"
+#include "Game/Game.h"
 
-#include "graphics/Mesh.h"
-#include "graphics/BillBoard.h"
-#include "graphics/Beam.h"
-#include "graphics/ParticleSystem3D.h"
-#include "graphics/Graphics.h"
-#include "graphics/Renderer3D.h"
-#include "graphics/ParticleEmitter3D.h"
+#include "Graphics/Mesh.h"
+#include "Graphics/BillBoard.h"
+#include "Graphics/Beam.h"
+#include "Graphics/ParticleSystem3D.h"
+#include "Graphics/Graphics.h"
+#include "Graphics/Renderer3D.h"
+#include "Graphics/ParticleEmitter3D.h"
 
-#include "resources/ParticleManager.h"
-#include "resources/ScriptManager.h"
-#include "resources/MaterialManager.h"
-#include "resources/TextureManager.h"
-#include "resources/FileSearcher.h"
-#include "resources/Resources.h"
-#include "resources/SoundEntityManager.h"
+#include "Resources/ParticleManager.h"
+#include "Resources/ScriptManager.h"
+#include "Resources/MaterialManager.h"
+#include "Resources/TextureManager.h"
+#include "Resources/FileSearcher.h"
+#include "Resources/Resources.h"
+#include "Resources/SoundEntityManager.h"
 
-#include "scene/Scene.h"
-#include "scene/Camera.h"
-#include "scene/Node3D.h"
-#include "scene/Light3DPoint.h"
-#include "scene/Light3DSpot.h"
-#include "scene/PortalContainer.h"
-#include "scene/SoundSource.h"
-#include "scene/MeshEntity.h"
-#include "scene/ColliderEntity.h"
-#include "scene/SoundEntity.h"
+#include "Scene/Scene.h"
+#include "Scene/Camera.h"
+#include "Scene/Node3D.h"
+#include "Scene/Light3DPoint.h"
+#include "Scene/Light3DSpot.h"
+#include "Scene/PortalContainer.h"
+#include "Scene/SoundSource.h"
+#include "Scene/MeshEntity.h"
+#include "Scene/ColliderEntity.h"
+#include "Scene/SoundEntity.h"
 
-#include "system/System.h"
+#include "System/System.h"
 
-#include "sound/SoundEntityData.h"
-#include "sound/Sound.h"
-#include "sound/SoundHandler.h"
+#include "Sound/SoundEntityData.h"
+#include "Sound/Sound.h"
+#include "Sound/SoundHandler.h"
 
-#include "physics/Physics.h"
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
+#include "Physics/Physics.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
 
-#include "ai/AI.h"
-#include "ai/AINodeContainer.h"
-#include "ai/AINodeGenerator.h"
-#include "ai/AStar.h"
+#include <cmath>
 
-#include "haptic/Haptic.h"
-#include "haptic/LowLevelHaptic.h"
+#include "AI/AI.h"
+#include "AI/AINodeContainer.h"
+#include "AI/AINodeGenerator.h"
+#include "AI/AStar.h"
+
+#include "Haptic/Haptic.h"
+#include "Haptic/LowLevelHaptic.h"
 
 namespace hpl {
 
@@ -190,17 +193,53 @@ namespace hpl {
 
 	void cWorld3D::PreUpdate(float afTotalTime, float afTimeStep)
 	{
+		// This path runs synchronously when a level is first entered. Guard the
+		// decrementing loop against a zero/invalid logic step, and log coarse
+		// progress so a freeze can be localized even when no exception is thrown.
+		if(!(afTimeStep > 0.0f) || !std::isfinite(afTimeStep) || !std::isfinite(afTotalTime))
+		{
+			Log("World3D::PreUpdate aborted: invalid total=%g step=%g\n", afTotalTime, afTimeStep);
+			return;
+		}
+
+		const float requestedTotalTime = afTotalTime;
+		const float requestedStepTime = afTimeStep;
+		const unsigned long startTime = GetApplicationTime();
+		const double expectedSteps = std::ceil(static_cast<double>(afTotalTime) / static_cast<double>(afTimeStep));
+		int completedSteps = 0;
+        PenumbraStartupTrace("WORLD3D PreUpdate begin total=%g step=%g expected_steps=%.0f\n",
+            requestedTotalTime, requestedStepTime, expectedSteps);
+		Log("World3D::PreUpdate begin total=%g step=%g expected_steps=%.0f\n",
+			requestedTotalTime, requestedStepTime, expectedSteps);
+        if (expectedSteps > 10000.0) {
+            PenumbraStartupTrace("WORLD3D PreUpdate refused excessive step count=%.0f\n", expectedSteps);
+            Log("World3D::PreUpdate aborted: excessive step count %.0f\n", expectedSteps);
+            return;
+        }
+
 		mpSound->GetSoundHandler()->SetSilent(true);
 
 		while(afTotalTime>0)
 		{
+			const bool logStep = completedSteps < 3 || ((completedSteps + 1) % 10 == 0);
+			if(logStep) Log("World3D::PreUpdate step=%d/%.0f physics_begin\n", completedSteps + 1, expectedSteps);
+            if (logStep) PenumbraStartupTrace("WORLD3D step=%d/%.0f physics begin\n", completedSteps + 1, expectedSteps);
 			if(mpPhysicsWorld) mpPhysicsWorld->Update(afTimeStep);
+            if (logStep) PenumbraStartupTrace("WORLD3D step=%d/%.0f physics returned\n", completedSteps + 1, expectedSteps);
+			if(logStep) Log("World3D::PreUpdate step=%d/%.0f physics_complete particles_begin\n", completedSteps + 1, expectedSteps);
+            if (logStep) PenumbraStartupTrace("WORLD3D step=%d/%.0f particles begin\n", completedSteps + 1, expectedSteps);
 			UpdateParticles(afTimeStep);
+            if (logStep) PenumbraStartupTrace("WORLD3D step=%d/%.0f particles returned\n", completedSteps + 1, expectedSteps);
+			if(logStep) Log("World3D::PreUpdate step=%d/%.0f particles_complete\n", completedSteps + 1, expectedSteps);
 
 			afTotalTime -= afTimeStep;
+			++completedSteps;
 		}
 
 		mpSound->GetSoundHandler()->SetSilent(false);
+        PenumbraStartupTrace("WORLD3D PreUpdate complete steps=%d elapsed_ms=%lu\n", completedSteps, GetApplicationTime() - startTime);
+		Log("World3D::PreUpdate complete steps=%d elapsed_ms=%lu\n",
+			completedSteps, GetApplicationTime() - startTime);
 	}
 
 	//-----------------------------------------------------------------------

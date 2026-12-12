@@ -19,8 +19,8 @@
 #ifndef HPL_OPENAL_SOUND_CHANNEL_H
 #define HPL_OPENAL_SOUND_CHANNEL_H
 
-#include "sound/SoundChannel.h"
-#include "sound/SoundData.h"
+#include "Sound/SoundChannel.h"
+#include "Sound/SoundData.h"
 
 #include "OAL_Funcs.h"
 

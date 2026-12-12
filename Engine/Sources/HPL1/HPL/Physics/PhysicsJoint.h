@@ -20,12 +20,12 @@
 #define HPL_PHYSICS_JOINT_H
 
 #include <map>
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
 
-#include "game/SaveGame.h"
+#include "Game/SaveGame.h"
 
-#include "physics/PhysicsController.h"
+#include "Physics/PhysicsController.h"
 
 namespace hpl {
 

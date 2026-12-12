@@ -16,12 +16,12 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/TileSetManager.h"
-#include "system/String.h"
-#include "system/LowLevelSystem.h"
-#include "resources/Resources.h"
-#include "graphics/Graphics.h"
-#include "scene/TileSet.h"
+#include "Resources/TileSetManager.h"
+#include "System/String.h"
+#include "System/LowLevelSystem.h"
+#include "Resources/Resources.h"
+#include "Graphics/Graphics.h"
+#include "Scene/TileSet.h"
 
 namespace hpl {
 

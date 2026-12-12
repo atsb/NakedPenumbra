@@ -20,8 +20,8 @@
 #define HPL_IMAGE_ENTITY_H
 
 #include <vector>
-#include "scene/Entity2D.h"
-#include "graphics/GraphicsTypes.h"
+#include "Scene/Entity2D.h"
+#include "Graphics/GraphicsTypes.h"
 
 class TiXmlElement;
 

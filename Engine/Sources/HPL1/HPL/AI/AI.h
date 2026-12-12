@@ -19,10 +19,10 @@
 #ifndef HPL_AI_H
 #define HPL_AI_H
 
-#include "system/SystemTypes.h"
-#include "game/EngineTypes.h"
+#include "System/SystemTypes.h"
+#include "Game/EngineTypes.h"
 
-#include "game/Updateable.h"
+#include "Game/Updateable.h"
 
 namespace hpl {
 

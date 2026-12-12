@@ -19,8 +19,8 @@
 #ifndef HPL_PHYSICS_BODY_H
 #define HPL_PHYSICS_BODY_H
 
-#include "scene/Entity3D.h"
-#include "graphics/GraphicsTypes.h"
+#include "Scene/Entity3D.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

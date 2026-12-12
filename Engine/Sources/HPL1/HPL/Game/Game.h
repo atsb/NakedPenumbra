@@ -19,7 +19,7 @@
 #ifndef HPL_GAME_H
 #define HPL_GAME_H
 
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

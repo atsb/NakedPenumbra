@@ -20,12 +20,12 @@
 #define HPL_RESOURCES_H
 
 #include <map>
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
-#include "graphics/GPUProgram.h"
-#include "graphics/GPUProgram.h"
+#include "Graphics/GPUProgram.h"
+#include "Graphics/GPUProgram.h"
 
-#include "game/Updateable.h"
+#include "Game/Updateable.h"
 
 class TiXmlElement;
 

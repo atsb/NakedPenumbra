@@ -20,11 +20,11 @@
 #define HPL_MESH_LOADER_COLLADA_H
 
 
-#include "math/MathTypes.h"
-#include "resources/MeshLoader.h"
-#include "graphics/VertexBuffer.h"
-#include "physics/PhysicsJoint.h"
-#include "system/MemoryManager.h"
+#include "Math/MathTypes.h"
+#include "Resources/MeshLoader.h"
+#include "Graphics/VertexBuffer.h"
+#include "Physics/PhysicsJoint.h"
+#include "System/MemoryManager.h"
 
 class TiXmlElement;
 

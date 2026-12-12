@@ -19,7 +19,7 @@
 #ifndef HPL_LIGHT_H
 #define HPL_LIGHT_H
 
-#include "graphics/GraphicsTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

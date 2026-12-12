@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/SDLTexture.h"
-#include "implementation/SDLBitmap2D.h"
+#include "Implementation/SDLTexture.h"
+#include "Implementation/SDLBitmap2D.h"
 
-#include "system/LowLevelSystem.h"
-#include "math/Math.h"
+#include "System/LowLevelSystem.h"
+#include "Math/Math.h"
 #include "math.h"
 
 namespace hpl {
@@ -726,38 +726,43 @@ namespace hpl {
 
 	void cSDLTexture::GetSettings(cSDLBitmap2D* apSrc, int &alChannels, GLenum &aFormat)
 	{
-		SDL_Surface *pSurface =  apSrc->GetSurface();
-		alChannels = pSurface->format->BytesPerPixel;
+		SDL_Surface *pSurface = apSrc->GetSurface();
+		const SDL_PixelFormatDetails *pDetails = SDL_GetPixelFormatDetails(pSurface->format);
+		alChannels = pDetails ? pDetails->bytes_per_pixel : 4;
 		aFormat = GL_RGBA;
 
-		tString sType = cString::ToLowerCase(apSrc->msType);
-
-		if(alChannels==4)
+		/* SDL3's cLowLevelResourcesSDL::LoadBitmap2D converts every decoded
+		   image (including TGA) to SDL_PIXELFORMAT_RGBA32 before it reaches the
+		   texture uploader.  The old SDL1 path kept the decoder's native TGA byte
+		   order, so choosing GL_BGRA/GL_BGR from the filename used to be correct.
+		   Keeping that extension test after the SDL3 conversion swaps red/blue
+		   for every TGA: orange/brown materials become blue/cyan and emissive
+		   textures lose their intended warm colour.  Select GL's external format
+		   from the actual surface pixel format instead of its filename. */
+		if (pSurface->format == SDL_PIXELFORMAT_RGBA32)
 		{
-			if(sType == "tga")
-			{
-				aFormat = GL_BGRA_EXT;
-			}
-			else
-			{
-				aFormat = GL_RGBA;
-			}
-
+			aFormat = GL_RGBA;
 		}
-		if(alChannels==3)
+		else if (pSurface->format == SDL_PIXELFORMAT_BGRA32)
 		{
-			if(sType == "tga")
-			{
-				aFormat = GL_BGR_EXT;
-			}
-			else
-			{
-				aFormat = GL_RGB;
-			}
+			aFormat = GL_BGRA_EXT;
 		}
-		if(alChannels==1)
+		else if (pSurface->format == SDL_PIXELFORMAT_RGB24)
 		{
-			aFormat = GL_ALPHA;
+			aFormat = GL_RGB;
+		}
+		else if (pSurface->format == SDL_PIXELFORMAT_BGR24)
+		{
+			aFormat = GL_BGR_EXT;
+		}
+		else
+		{
+			/* All normal file loads use RGBA32. Keep safe legacy handling for
+			   internal 1-/2-/3-channel bitmaps, which are not path-decoded images. */
+			if (alChannels == 1) aFormat = GL_ALPHA;
+			else if (alChannels == 2) aFormat = GL_LUMINANCE_ALPHA;
+			else if (alChannels == 3) aFormat = GL_RGB;
+			else aFormat = GL_RGBA;
 		}
 	}
 

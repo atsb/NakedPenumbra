@@ -17,14 +17,14 @@
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "implementation/LowLevelSoundOpenAL.h"
-#include "system/String.h"
-#include "implementation/OpenALSoundData.h"
-#include "implementation/OpenALSoundEnvironment.h"
+#include "Implementation/LowLevelSoundOpenAL.h"
+#include "System/String.h"
+#include "Implementation/OpenALSoundData.h"
+#include "Implementation/OpenALSoundEnvironment.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
 #include "OAL_Funcs.h"
 #include "OAL_Effect_Reverb.h"
@@ -202,6 +202,20 @@ namespace hpl {
 
 		cInitParams.mbUseEFX = abUseEnvAudio;
 
+		#if defined(PENUMBRA_CMAKE_BUILD)
+		(void)abUseHardware;
+		(void)abForceGeneric;
+		// The old HPL1 code hard-coded "Generic Software" and "Generic Hardware".
+		// Those device names are not provided by OpenAL Soft (the vcpkg runtime).
+		// An empty name tells OpenAL to open the operating system's default device;
+		// an explicit DeviceName from the user's configuration is still respected.
+		if (cInitParams.msDeviceName.empty())
+			Log("  Trying to open the default OpenAL device... ");
+		else
+			Log("  Trying to open configured OpenAL device '%s'... ", cInitParams.msDeviceName.c_str());
+
+		OAL_SetupLogging(mbLogSounds, eOAL_LogOutput_File, eOAL_LogVerbose_High, "HPL_OpenAL");
+		#else
 		if ( abUseHardware )
 		{
 			Log("  Trying to open hardware device...%s ",abForceGeneric ? "(Generic forced)" : "" );
@@ -219,6 +233,7 @@ namespace hpl {
 
 			cInitParams.msDeviceName = "Generic Software";
 		}
+		#endif
 
 		#else
 
@@ -234,18 +249,37 @@ namespace hpl {
 
 		if (!mbInitialized)
 		{
-			Error("Failed to inialize Audio Trying fallback driver\n");
+			Error("Failed to initialize Audio; trying fallback device\n");
+#if defined(PENUMBRA_CMAKE_BUILD)
+			// Retry using the OS default device if a configured device name is stale.
+			// Passing the literal "NULL" is not a valid OpenAL device name.
+			if (!cInitParams.msDeviceName.empty())
+			{
+				cInitParams.msDeviceName.clear();
+				mbInitialized = OAL_Init(cInitParams);
+			}
+#else
 			cInitParams.msDeviceName = "NULL";
 			mbInitialized = OAL_Init(cInitParams);
+#endif
 		}
 		if (!mbInitialized)
 		{
+#if defined(PENUMBRA_CMAKE_BUILD)
+			FatalError("Failed to open the default OpenAL device. Check audio output and OpenAL Soft runtime.\n");
+#else
 			FatalError("Failed! Check your OpenAL installation\n");
+#endif
 			return;
 		}
 
 		#ifdef WIN32
-
+#if defined(PENUMBRA_CMAKE_BUILD)
+			// OpenAL Soft is a software implementation; do not infer hardware
+			// acceleration from a device name that differs from the old HPL1 name.
+			mbHardwareAcc = false;
+			Log("Success!\n");
+#else
 			mbHardwareAcc = (strcmp(OAL_Info_GetDeviceName(),"Generic Software") != 0);
 
 			if (abUseHardware)
@@ -257,7 +291,7 @@ namespace hpl {
 			}
 			else
 				Log("Success!\n");
-
+#endif
 		#else
 
 				Log("Success!\n");

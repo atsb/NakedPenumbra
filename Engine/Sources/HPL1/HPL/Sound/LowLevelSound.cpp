@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "sound/LowLevelSound.h"
+#include "Sound/LowLevelSound.h"
 
-#include "sound/SoundEnvironment.h"
+#include "Sound/SoundEnvironment.h"
 
 namespace hpl {
 	//////////////////////////////////////////////////////////////////////////

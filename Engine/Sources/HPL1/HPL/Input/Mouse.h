@@ -19,9 +19,9 @@
 #ifndef HPL_MOUSE_H
 #define HPL_MOUSE_H
 
-#include "input/InputTypes.h"
-#include "input/InputDevice.h"
-#include "math/MathTypes.h"
+#include "Input/InputTypes.h"
+#include "Input/InputDevice.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

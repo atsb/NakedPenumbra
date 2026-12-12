@@ -21,8 +21,8 @@
 
 #include <map>
 
-#include "system/SystemTypes.h"
-#include "system/SerializeClass.h"
+#include "System/SystemTypes.h"
+#include "System/SerializeClass.h"
 
 class TiXmlElement;
 

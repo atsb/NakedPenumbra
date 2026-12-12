@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/MaterialHandler.h"
-#include "resources/ResourceImage.h"
-#include "graphics/Graphics.h"
-#include "resources/Resources.h"
+#include "Graphics/MaterialHandler.h"
+#include "Resources/ResourceImage.h"
+#include "Graphics/Graphics.h"
+#include "Resources/Resources.h"
 
 namespace hpl {
 

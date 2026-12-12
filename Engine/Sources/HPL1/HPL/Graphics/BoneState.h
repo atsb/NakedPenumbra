@@ -19,7 +19,7 @@
 #ifndef HPL_BONE_STATE_H
 #define HPL_BONE_STATE_H
 
-#include "scene/Node3D.h"
+#include "Scene/Node3D.h"
 
 namespace hpl {
 

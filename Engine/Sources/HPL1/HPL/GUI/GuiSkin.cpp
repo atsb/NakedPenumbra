@@ -16,18 +16,18 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "gui/GuiSkin.h"
+#include "GUI/GuiSkin.h"
 
-#include "system/LowLevelSystem.h"
-#include "system/String.h"
+#include "System/LowLevelSystem.h"
+#include "System/String.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
-#include "gui/Gui.h"
-#include "gui/GuiGfxElement.h"
+#include "GUI/Gui.h"
+#include "GUI/GuiGfxElement.h"
 
-#include "resources/Resources.h"
-#include "resources/FontManager.h"
+#include "Resources/Resources.h"
+#include "Resources/FontManager.h"
 
 namespace hpl {
 

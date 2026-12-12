@@ -122,7 +122,8 @@ wstring BuildLogFilename ( const string& asFilename )
 			return L"";
 		}
 	#else
-		string home = string(getenv("HOME"));
+		const char* envHome = getenv("HOME");
+		string home = envHome ? string(envHome) : string(".");
 		wsTemp = String2WString(home);
 		wsTemp.append(L"/").append(wsName);
 	#endif

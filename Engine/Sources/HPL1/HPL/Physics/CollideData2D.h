@@ -20,10 +20,10 @@
 #define HPL_COLLIDE_DATA_2D_H
 
 #include <list>
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
-#include "physics/Body2D.h"
-#include "scene/Tile.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Physics/Body2D.h"
+#include "Scene/Tile.h"
 
 namespace hpl {
 

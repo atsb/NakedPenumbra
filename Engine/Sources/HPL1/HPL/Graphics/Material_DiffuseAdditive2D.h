@@ -19,7 +19,7 @@
 #ifndef HPL_MATERIAL_DIFFUSE_ADDITIVE2D_H
 #define HPL_MATERIAL_DIFFUSE_ADDITIVE2D_H
 
-#include "graphics/Material.h"
+#include "Graphics/Material.h"
 
 
 namespace hpl {

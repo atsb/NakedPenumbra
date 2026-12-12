@@ -16,17 +16,17 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "ai/AINodeContainer.h"
+#include "AI/AINodeContainer.h"
 
-#include "scene/World3D.h"
-#include "physics/PhysicsBody.h"
-#include "system/String.h"
-#include "system/LowLevelSystem.h"
+#include "Scene/World3D.h"
+#include "Physics/PhysicsBody.h"
+#include "System/String.h"
+#include "System/LowLevelSystem.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 #include <algorithm>
 

@@ -19,9 +19,9 @@
 #ifndef HPL_NODE_STATE_H
 #define HPL_NODE_STATE_H
 
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "scene/Node3D.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Scene/Node3D.h"
 
 namespace hpl {
 

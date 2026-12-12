@@ -20,13 +20,13 @@
 #define HPL_PHYSICS_WORLD_H
 
 #include <map>
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
-#include "physics/CollideData.h"
+#include "Physics/CollideData.h"
 
-#include "game/SaveGame.h"
+#include "Game/SaveGame.h"
 
 namespace hpl {
 

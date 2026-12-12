@@ -19,9 +19,9 @@
 #ifndef HPL_TILEMAP_LINE_IT_H
 #define HPL_TILEMAP_LINE_IT_H
 
-#include "scene/TileMapIt.h"
-#include "scene/TileMap.h"
-#include "math/MathTypes.h"
+#include "Scene/TileMapIt.h"
+#include "Scene/TileMap.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

@@ -21,13 +21,13 @@
 
 #include <list>
 
-#include "system/SystemTypes.h"
-#include "game/EngineTypes.h"
+#include "System/SystemTypes.h"
+#include "Game/EngineTypes.h"
 
-#include "game/Updateable.h"
-#include "scene/Camera3D.h"
+#include "Game/Updateable.h"
+#include "Scene/Camera3D.h"
 
-#include "resources/MeshLoader.h"
+#include "Resources/MeshLoader.h"
 
 namespace hpl {
 

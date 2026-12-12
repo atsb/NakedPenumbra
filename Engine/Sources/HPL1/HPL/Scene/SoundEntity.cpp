@@ -16,19 +16,19 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/SoundEntity.h"
+#include "Scene/SoundEntity.h"
 
-#include "sound/SoundHandler.h"
-#include "sound/SoundChannel.h"
-#include "sound/SoundEntityData.h"
-#include "sound/LowLevelSound.h"
-#include "sound/Sound.h"
-#include "resources/SoundEntityManager.h"
-#include "math/Math.h"
+#include "Sound/SoundHandler.h"
+#include "Sound/SoundChannel.h"
+#include "Sound/SoundEntityData.h"
+#include "Sound/LowLevelSound.h"
+#include "Sound/Sound.h"
+#include "Resources/SoundEntityManager.h"
+#include "Math/Math.h"
 
-#include "game/Game.h"
-#include "scene/Scene.h"
-#include "scene/World3D.h"
+#include "Game/Game.h"
+#include "Scene/Scene.h"
+#include "Scene/World3D.h"
 
 namespace hpl {
 

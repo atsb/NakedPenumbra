@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "system/System.h"
-#include "system/LowLevelSystem.h"
-#include "system/LogicTimer.h"
-#include "system/String.h"
+#include "System/System.h"
+#include "System/LowLevelSystem.h"
+#include "System/LogicTimer.h"
+#include "System/String.h"
 
 namespace hpl {
 

@@ -16,12 +16,12 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/PhysicsControllerNewton.h"
+#include "Implementation/PhysicsControllerNewton.h"
 
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

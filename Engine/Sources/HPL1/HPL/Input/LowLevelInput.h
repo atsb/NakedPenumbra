@@ -23,6 +23,7 @@ namespace hpl {
 
 	class iMouse;
 	class iKeyboard;
+	class iGamepad;
 
 	class iLowLevelInput
 	{
@@ -46,6 +47,7 @@ namespace hpl {
 
 		virtual iMouse* CreateMouse()=0;
 		virtual iKeyboard* CreateKeyboard()=0;
+		virtual iGamepad* CreateGamepad()=0;
 	};
 };
 #endif // HPL_LOWLEVELINPUT_H

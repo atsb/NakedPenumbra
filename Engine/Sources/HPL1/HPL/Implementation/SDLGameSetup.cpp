@@ -17,25 +17,24 @@
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
 #ifdef WIN32
-#pragma comment(lib, "SDL.lib")
-#pragma comment(lib, "SDLmain.lib")
+
 #endif
 
-#include "implementation/SDLGameSetup.h"
-#include "implementation/KeyboardSDL.h"
-#include "implementation/MouseSDL.h"
-#include "implementation/LowLevelGraphicsSDL.h"
-#include "implementation/LowLevelResourcesSDL.h"
-#include "implementation/LowLevelSystemSDL.h"
-#include "implementation/LowLevelInputSDL.h"
-#include "implementation/LowLevelSoundOpenAL.h"
-#include "implementation/LowLevelPhysicsNewton.h"
+#include "Implementation/SDLGameSetup.h"
+#include "Implementation/KeyboardSDL.h"
+#include "Implementation/MouseSDL.h"
+#include "Implementation/LowLevelGraphicsSDL.h"
+#include "Implementation/LowLevelResourcesSDL.h"
+#include "Implementation/LowLevelSystemSDL.h"
+#include "Implementation/LowLevelInputSDL.h"
+#include "Implementation/LowLevelSoundOpenAL.h"
+#include "Implementation/LowLevelPhysicsNewton.h"
 #ifdef INCLUDE_HAPTIC
 #include "implementation/LowLevelHapticHaptX.h"
 #endif
-#include "haptic/Haptic.h"
+#include "Haptic/Haptic.h"
 
-#include "SDL/SDL.h"
+#include <SDL3/SDL.h>
 
 namespace hpl {
 
@@ -47,9 +46,12 @@ namespace hpl {
 
 	cSDLGameSetup::cSDLGameSetup()
 	{
-		if (SDL_Init( SDL_INIT_VIDEO | SDL_INIT_TIMER ) < 0) {
+		if (!SDL_Init(SDL_INIT_VIDEO)) {
 			FatalError("Error Initializing Display: %s",SDL_GetError());
 			exit(1);
+		}
+		if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+			Warning("SDL3 Gamepad subsystem unavailable: %s\n", SDL_GetError());
 		}
 
 		mpLowLevelSystem = hplNew( cLowLevelSystemSDL, () );

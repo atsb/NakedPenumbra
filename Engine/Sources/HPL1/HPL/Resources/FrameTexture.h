@@ -19,7 +19,7 @@
 #ifndef HPL_FRAMETEXTURE_H
 #define HPL_FRAMETEXTURE_H
 
-#include "resources/FrameBase.h"
+#include "Resources/FrameBase.h"
 
 namespace hpl {
 

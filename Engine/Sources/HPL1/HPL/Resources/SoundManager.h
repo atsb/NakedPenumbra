@@ -19,7 +19,7 @@
 #ifndef HPL_SOUND_MANAGER_H
 #define HPL_SOUND_MANAGER_H
 
-#include "resources/ResourceManager.h"
+#include "Resources/ResourceManager.h"
 
 namespace hpl {
 

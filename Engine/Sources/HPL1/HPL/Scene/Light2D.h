@@ -20,9 +20,9 @@
 #define HPL_LIGHT2D_H
 
 #include <list>
-#include "scene/Entity2D.h"
-#include "scene/Light.h"
-#include "graphics/GraphicsTypes.h"
+#include "Scene/Entity2D.h"
+#include "Scene/Light.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

@@ -23,9 +23,9 @@
 #include <unistd.h>
 #endif
 #include <Newton.h>
-#include "physics/CollideShape.h"
+#include "Physics/CollideShape.h"
 
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

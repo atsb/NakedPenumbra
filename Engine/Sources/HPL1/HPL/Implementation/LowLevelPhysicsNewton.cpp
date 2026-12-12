@@ -16,12 +16,14 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
+#ifndef PENUMBRA_CMAKE_BUILD
 #pragma comment(lib, "newton.lib")
+#endif
 
-#include "implementation/LowLevelPhysicsNewton.h"
+#include "Implementation/LowLevelPhysicsNewton.h"
 
-#include "implementation/PhysicsWorldNewton.h"
-#include "system/LowLevelSystem.h"
+#include "Implementation/PhysicsWorldNewton.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

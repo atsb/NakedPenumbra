@@ -19,12 +19,12 @@
 #ifndef HPL_TILEDATA_H
 #define HPL_TILEDATA_H
 
-#include "graphics/Graphics.h"
-#include "graphics/GraphicsTypes.h"
-#include "resources/ResourceImage.h"
-#include "resources/ImageManager.h"
-#include "graphics/Material.h"
-#include "graphics/Mesh2d.h"
+#include "Graphics/Graphics.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Resources/ResourceImage.h"
+#include "Resources/ImageManager.h"
+#include "Graphics/Material.h"
+#include "Graphics/Mesh2d.h"
 
 namespace hpl {
 

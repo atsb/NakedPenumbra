@@ -16,19 +16,19 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/FontData.h"
+#include "Graphics/FontData.h"
 #include <stdarg.h>
 #include <stdlib.h>
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
-#include "graphics/GraphicsDrawer.h"
-#include "graphics/GfxObject.h"
+#include "Graphics/GraphicsDrawer.h"
+#include "Graphics/GfxObject.h"
 
-#include "resources/ResourceImage.h"
+#include "Resources/ResourceImage.h"
 
-#include "gui/GuiGfxElement.h"
-#include "gui/Gui.h"
+#include "GUI/GuiGfxElement.h"
+#include "GUI/Gui.h"
 
 namespace hpl {
 

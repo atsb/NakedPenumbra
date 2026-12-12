@@ -20,8 +20,8 @@
 #define HPL_RESOURCEBASE_H
 
 #include <time.h>
-#include "system/SystemTypes.h"
-#include "system/LowLevelSystem.h"
+#include "System/SystemTypes.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

@@ -20,9 +20,9 @@
 #define HPL_SOUNDHANDLER_H
 
 #include <list>
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
-#include "physics/PhysicsWorld.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Physics/PhysicsWorld.h"
 
 namespace hpl {
 

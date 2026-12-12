@@ -48,6 +48,9 @@ enum eMainMenuState
 	eMainMenuState_OptionsKeySetupMove,
 	eMainMenuState_OptionsKeySetupAction,
 	eMainMenuState_OptionsKeySetupMisc,
+	eMainMenuState_OptionsGamepadSetupMove,
+	eMainMenuState_OptionsGamepadSetupAction,
+	eMainMenuState_OptionsGamepadSetupMisc,
 
 	eMainMenuState_GraphicsRestart,
 
@@ -386,7 +389,8 @@ public:
 
 	void SetState(eMainMenuState aState);
 
-	void SetInputToAction(const tString &asActionName,cMainMenuWidget_Text *apText);
+	void SetInputToAction(const tString &asActionName,cMainMenuWidget_Text *apText, bool abGamepadOnly=false);
+	bool IsWaitingForInput() const { return mpCurrentActionText != NULL; }
 
 	void InitCheckInput();
 	bool CheckForInput();
@@ -417,6 +421,10 @@ private:
 	
 	tString msCurrentActionName;
 	cMainMenuWidget_Text *mpCurrentActionText;
+	bool mbCurrentActionGamepadOnly;
+	eKey mDetectedKey;
+	eMButton mDetectedMouseButton;
+	eGamepadButton mDetectedGamepadButton;
 
 	tWString msButtonTip;
 	iFontData *mpTipFont;
@@ -453,6 +461,7 @@ private:
 
 	bool mvKeyPressed[eKey_LastEnum];
 	bool mvMousePressed[eMButton_LastEnum];
+	bool mvGamepadPressed[eGamepadButton_LastEnum];
 };
 
 //---------------------------------------------

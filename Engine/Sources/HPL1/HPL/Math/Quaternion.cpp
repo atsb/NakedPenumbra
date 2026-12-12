@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "math/Quaternion.h"
+#include "Math/Quaternion.h"
 
-#include "math/Math.h"
-#include "system/LowLevelSystem.h"
+#include "Math/Math.h"
+#include "System/LowLevelSystem.h"
 
 
 namespace hpl {

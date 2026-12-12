@@ -19,9 +19,9 @@
 #ifndef HPL_SQ_SCRIPT_H
 #define HPL_SQ_SCRIPT_H
 
-#include "system/Script.h"
-#include "implementation/LowLevelSystemSDL.h"
-#include <angelscript.h>
+#include "System/Script.h"
+#include "Implementation/LowLevelSystemSDL.h"
+#include "Implementation/AngelScriptVersionCheck.h"
 
 
 namespace hpl {

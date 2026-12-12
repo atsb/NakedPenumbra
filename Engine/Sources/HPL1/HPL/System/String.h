@@ -19,10 +19,10 @@
 #ifndef HPL_STRING_H
 #define HPL_STRING_H
 
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

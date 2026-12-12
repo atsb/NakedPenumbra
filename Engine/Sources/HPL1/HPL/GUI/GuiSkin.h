@@ -21,7 +21,7 @@
 
 #include <map>
 
-#include "gui/GuiTypes.h"
+#include "GUI/GuiTypes.h"
 
 namespace hpl {
 

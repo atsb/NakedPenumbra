@@ -29,7 +29,7 @@ distribution.
 #include <iostream>
 #endif
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 
 bool TiXmlBase::condenseWhiteSpace = true;

@@ -20,10 +20,10 @@
 #define HPL_NODE_H
 
 #include <list>
-#include "scene/Entity.h"
-#include "math/MathTypes.h"
-#include "system/Container.h"
-#include "game/SaveGame.h"
+#include "Scene/Entity.h"
+#include "Math/MathTypes.h"
+#include "System/Container.h"
+#include "Game/SaveGame.h"
 
 namespace hpl {
 

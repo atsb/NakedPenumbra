@@ -20,10 +20,10 @@
 #define HPL_TILESET_H
 
 #include <vector>
-#include "scene/TileData.h"
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
-#include "resources/ResourceBase.h"
+#include "Scene/TileData.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Resources/ResourceBase.h"
 
 class TiXmlElement;
 

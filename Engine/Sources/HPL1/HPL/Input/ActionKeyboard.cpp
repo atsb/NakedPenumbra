@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "input/ActionKeyboard.h"
-#include "input/Input.h"
-#include "input/Keyboard.h"
+#include "Input/ActionKeyboard.h"
+#include "Input/Input.h"
+#include "Input/Keyboard.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 namespace hpl
 {
 	//////////////////////////////////////////////////////////////////////////

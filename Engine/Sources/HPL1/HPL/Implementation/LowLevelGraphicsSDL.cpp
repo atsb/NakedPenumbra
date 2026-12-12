@@ -17,30 +17,205 @@
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
 #ifdef WIN32
+#ifndef PENUMBRA_CMAKE_BUILD
 #pragma comment(lib, "OpenGL32.lib")
 #pragma comment(lib, "GLu32.lib")
-#pragma comment(lib, "GLaux.lib")
-#pragma comment(lib, "Cg.lib")
-#pragma comment(lib, "CgGL.lib")
-#pragma comment(lib, "SDL_ttf.lib")
+#pragma comment(lib, "SDL3_ttf.lib")
+#endif
 #endif
 
 #include <assert.h>
 #include <stdlib.h>
 
-#include "graphics/FontData.h"
-#include "implementation/LowLevelGraphicsSDL.h"
-#include "implementation/SDLBitmap2D.h"
-#include "implementation/SDLFontData.h"
-#include "implementation/SDLTexture.h"
-#include "implementation/CGProgram.h"
-#include "system/LowLevelSystem.h"
-#include "implementation/VertexBufferOGL.h"
-#include "implementation/VertexBufferVBO.h"
+#include "Graphics/FontData.h"
+#include "Implementation/LowLevelGraphicsSDL.h"
+#include "Implementation/SDLBitmap2D.h"
+#include "Implementation/SDLFontData.h"
+#include "Implementation/SDLTexture.h"
+#include "Implementation/GLSLProgram.h"
+#include "System/LowLevelSystem.h"
+#include "Implementation/VertexBufferOGL.h"
+#include "Implementation/VertexBufferVBO.h"
 
-#include "implementation/OcclusionQueryOGL.h"
+#include "Implementation/OcclusionQueryOGL.h"
 
 namespace hpl {
+
+namespace {
+
+// SDL 1.2 applied this curve to the display gamma ramp after the complete
+// frame had been rendered. SDL3 no longer exposes that API, so reproduce the
+// same display-level operation once, at the very end of the back buffer.
+static GLuint gDisplayGammaProgram = 0;
+static GLuint gDisplayGammaTexture = 0;
+static int gDisplayGammaTextureWidth = 0;
+static int gDisplayGammaTextureHeight = 0;
+static GLint gDisplayGammaSamplerLocation = -1;
+static GLint gDisplayGammaValueLocation = -1;
+static bool gDisplayGammaFailed = false;
+
+static GLuint CompileDisplayGammaStage(GLenum stage, const char* source)
+{
+    GLuint shader = glCreateShader(stage);
+    if (!shader) return 0;
+    glShaderSource(shader, 1, &source, NULL);
+    glCompileShader(shader);
+    GLint compiled = GL_FALSE;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+    if (compiled != GL_TRUE)
+    {
+        char logBuffer[2048];
+        GLsizei written = 0;
+        logBuffer[0] = '\0';
+        glGetShaderInfoLog(shader, (GLsizei)sizeof(logBuffer), &written, logBuffer);
+        Log("Display-gamma GLSL compile failed: %s\n", logBuffer);
+        glDeleteShader(shader);
+        return 0;
+    }
+    return shader;
+}
+
+static bool EnsureDisplayGammaProgram()
+{
+    if (gDisplayGammaProgram) return true;
+    if (gDisplayGammaFailed) return false;
+
+    const char* vertexSource =
+        "#version 120\n"
+        "varying vec2 uv;\n"
+        "void main(){ gl_Position=gl_Vertex; uv=gl_MultiTexCoord0.xy; }\n";
+    const char* fragmentSource =
+        "#version 120\n"
+        "uniform sampler2D frameTexture; uniform float gammaValue;\n"
+        "varying vec2 uv;\n"
+        "void main(){ vec4 c=texture2D(frameTexture,uv); "
+        "if(gammaValue<=0.0) c.rgb=vec3(0.0); "
+        "else c.rgb=pow(max(c.rgb,vec3(0.0)),vec3(1.0/gammaValue)); "
+        "gl_FragColor=c; }\n";
+
+    GLuint vertexShader = CompileDisplayGammaStage(GL_VERTEX_SHADER, vertexSource);
+    GLuint fragmentShader = CompileDisplayGammaStage(GL_FRAGMENT_SHADER, fragmentSource);
+    if (!vertexShader || !fragmentShader)
+    {
+        if (vertexShader) glDeleteShader(vertexShader);
+        if (fragmentShader) glDeleteShader(fragmentShader);
+        gDisplayGammaFailed = true;
+        return false;
+    }
+
+    GLuint program = glCreateProgram();
+    if (!program)
+    {
+        glDeleteShader(vertexShader);
+        glDeleteShader(fragmentShader);
+        gDisplayGammaFailed = true;
+        return false;
+    }
+    glAttachShader(program, vertexShader);
+    glAttachShader(program, fragmentShader);
+    glLinkProgram(program);
+    GLint linked = GL_FALSE;
+    glGetProgramiv(program, GL_LINK_STATUS, &linked);
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+    if (linked != GL_TRUE)
+    {
+        char logBuffer[2048];
+        GLsizei written = 0;
+        logBuffer[0] = '\0';
+        glGetProgramInfoLog(program, (GLsizei)sizeof(logBuffer), &written, logBuffer);
+        Log("Display-gamma GLSL link failed: %s\n", logBuffer);
+        glDeleteProgram(program);
+        gDisplayGammaFailed = true;
+        return false;
+    }
+
+    gDisplayGammaProgram = program;
+    gDisplayGammaSamplerLocation = glGetUniformLocation(program, "frameTexture");
+    gDisplayGammaValueLocation = glGetUniformLocation(program, "gammaValue");
+    return true;
+}
+
+static void ApplyDisplayGamma(float gamma, int width, int height)
+{
+    if (width <= 0 || height <= 0 ||
+        (gamma > 0.9999f && gamma < 1.0001f)) return;
+    if (!EnsureDisplayGammaProgram()) return;
+
+    GLint oldProgram = 0;
+    GLint oldActiveTexture = GL_TEXTURE0;
+    GLint oldTexture0Binding = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &oldActiveTexture);
+    glActiveTexture(GL_TEXTURE0);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &oldTexture0Binding);
+    glActiveTexture((GLenum)oldActiveTexture);
+
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glActiveTexture(GL_TEXTURE0);
+    if (!gDisplayGammaTexture)
+        glGenTextures(1, &gDisplayGammaTexture);
+    glBindTexture(GL_TEXTURE_2D, gDisplayGammaTexture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    if (gDisplayGammaTextureWidth != width || gDisplayGammaTextureHeight != height)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
+                     GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        gDisplayGammaTextureWidth = width;
+        gDisplayGammaTextureHeight = height;
+    }
+
+    // Apply the curve to the completed scene + UI image, matching SDL 1.2's
+    // display gamma ramp instead of gamma-correcting each material separately.
+    glReadBuffer(GL_BACK);
+    glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+    glDrawBuffer(GL_BACK);
+    glViewport(0, 0, width, height);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_FOG);
+
+    glUseProgram(gDisplayGammaProgram);
+    if (gDisplayGammaSamplerLocation >= 0) glUniform1i(gDisplayGammaSamplerLocation, 0);
+    if (gDisplayGammaValueLocation >= 0) glUniform1f(gDisplayGammaValueLocation, gamma);
+    glBegin(GL_QUADS);
+        glTexCoord2f(0.0f, 0.0f); glVertex2f(-1.0f, -1.0f);
+        glTexCoord2f(1.0f, 0.0f); glVertex2f( 1.0f, -1.0f);
+        glTexCoord2f(1.0f, 1.0f); glVertex2f( 1.0f,  1.0f);
+        glTexCoord2f(0.0f, 1.0f); glVertex2f(-1.0f,  1.0f);
+    glEnd();
+
+    glPopAttrib();
+    // The attribute stack restores the previously active unit's state, but
+    // restore unit zero's binding explicitly as the pass uses that unit.
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, (GLuint)oldTexture0Binding);
+    glActiveTexture((GLenum)oldActiveTexture);
+    glUseProgram((GLuint)oldProgram);
+}
+
+static void ShutdownDisplayGammaPass()
+{
+    if (gDisplayGammaTexture) glDeleteTextures(1, &gDisplayGammaTexture);
+    if (gDisplayGammaProgram) glDeleteProgram(gDisplayGammaProgram);
+    gDisplayGammaTexture = 0;
+    gDisplayGammaProgram = 0;
+    gDisplayGammaTextureWidth = 0;
+    gDisplayGammaTextureHeight = 0;
+    gDisplayGammaSamplerLocation = -1;
+    gDisplayGammaValueLocation = -1;
+    gDisplayGammaFailed = false;
+}
+
+} // anonymous namespace
 
 	//////////////////////////////////////////////////////////////////////////
 	// GLOBAL FUNCTIONS
@@ -70,7 +245,7 @@ namespace hpl {
 		{
 		case eTextureTarget_1D:		return GL_TEXTURE_1D;
 		case eTextureTarget_2D:		return GL_TEXTURE_2D;
-		case eTextureTarget_Rect:	return GL_TEXTURE_RECTANGLE_NV;
+		case eTextureTarget_Rect:	return GL_TEXTURE_RECTANGLE_ARB;
 		case eTextureTarget_CubeMap:	return GL_TEXTURE_CUBE_MAP_ARB;
 		case eTextureTarget_3D:		return GL_TEXTURE_3D;
 		}
@@ -95,9 +270,14 @@ namespace hpl {
 		mvVirtualSize.y = 600;
 
 
-		#ifdef WIN32
-			mhKeyTrapper = NULL;
-		#endif
+		mpWindow = NULL;
+		mSDLGLContext = NULL;
+		mbMouseGrabDesired = false;
+		mbFullscreenActive = false;
+		mlSelectedWidth = 800;
+		mlSelectedHeight = 600;
+		mlWindowedWidth = 800;
+		mlWindowedHeight = 600;
 
 		mpPixelFormat = hplNew(cSDLPixelFormat, () );
 
@@ -123,10 +303,9 @@ namespace hpl {
 			mlTexCoordArrayCount[i]=0;
 		}
 
-		//Init extra stuff
-		InitCG();
-
-		TTF_Init();
+		// SDL_ttf 3 is initialized by the graphics backend after SDL itself.
+		if (!TTF_Init())
+			Log("SDL3_ttf initialization failed: %s\n", SDL_GetError());
 	}
 
 	//-----------------------------------------------------------------------
@@ -138,7 +317,6 @@ namespace hpl {
 		//#endif
 
 
-		SDL_SetGammaRamp(mvStartGammaArray[0],mvStartGammaArray[1],mvStartGammaArray[2]);
 
 		hplFree(mpVertexArray);
 		hplFree(mpIndexArray);
@@ -146,9 +324,14 @@ namespace hpl {
 
 		hplDelete(mpPixelFormat);
 
-		//Exit extra stuff
-		ExitCG();
+		// Delete renderer-owned GLSL resources while the OpenGL context is alive.
+		ShutdownDisplayGammaPass();
+		cGLSLProgram::ShutdownGLSL();
 		TTF_Quit();
+		if (mSDLGLContext) SDL_GL_DestroyContext(mSDLGLContext);
+		if (mpWindow) SDL_DestroyWindow(mpWindow);
+		mSDLGLContext = NULL;
+		mpWindow = NULL;
 	}
 
 	//-----------------------------------------------------------------------
@@ -168,6 +351,10 @@ namespace hpl {
 
 		mlMultisampling = alMultisampling;
 
+		// Request a desktop compatibility context: this renderer still uses the
+		// fixed-function vertex arrays/matrices while GLSL handles programmable stages.
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
 		//Set some GL Attributes
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
 
@@ -182,45 +369,202 @@ namespace hpl {
 		// Multisampling
 		if(mlMultisampling > 0)
 		{
-			if(SDL_GL_SetAttribute( SDL_GL_MULTISAMPLEBUFFERS, 1)==-1)
+			if(!SDL_GL_SetAttribute( SDL_GL_MULTISAMPLEBUFFERS, 1))
 			{
 				Error("Multisample buffers not supported!\n");
 			}
 			else
 			{
-				if(SDL_GL_SetAttribute( SDL_GL_MULTISAMPLESAMPLES, mlMultisampling)==-1)
+				if(!SDL_GL_SetAttribute( SDL_GL_MULTISAMPLESAMPLES, mlMultisampling))
 				{
 					Error("Couldn't set multisampling samples to %d\n",mlMultisampling);
 				}
 			}
 		}
 
-		unsigned int mlFlags = SDL_OPENGL;
+		// SDL3's SDL_WINDOW_FULLSCREEN means borderless desktop fullscreen by
+		// default; it does not switch to the requested width/height. Create the
+		// window first, select the requested display mode explicitly, and only
+		// then enter fullscreen. Otherwise a 1920x1080 request can render into a
+		// smaller stored viewport on a 4K desktop, which also constrains the
+		// engine's virtual mouse to a small part of the screen.
+		SDL_WindowFlags windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
 
-		if(abFullscreen) mlFlags |= SDL_FULLSCREEN;
-
-		Log(" Setting video mode: %d x %d - %d bpp\n",alWidth, alHeight, alBpp);
-		mpScreen = SDL_SetVideoMode( alWidth, alHeight, alBpp, mlFlags);
-		if(mpScreen==NULL){
-			Error("Could not set display mode setting a lower one!\n");
-			mvScreenSize = cVector2l(640,480);
-			mpScreen = SDL_SetVideoMode( mvScreenSize.x, mvScreenSize.y, alBpp, mlFlags);
-			if(mpScreen==NULL)
+		Log(" Setting video mode: %d x %d - %d bpp\n", alWidth, alHeight, alBpp);
+		mpWindow = SDL_CreateWindow(asWindowCaption.c_str(), alWidth, alHeight, windowFlags);
+		if (mpWindow == NULL)
+		{
+			Error("Could not create the requested display window; trying 640x480.\n");
+			mvScreenSize = cVector2l(640, 480);
+			alWidth = 640;
+			alHeight = 480;
+			mpWindow = SDL_CreateWindow(asWindowCaption.c_str(), (int)mvScreenSize.x,
+				(int)mvScreenSize.y, windowFlags);
+			if (mpWindow == NULL)
 			{
-				FatalError("Unable to initialize display!\n");
+				FatalError("Unable to initialize display: %s\n", SDL_GetError());
 				return false;
 			}
-			else
-			{
-				SetWindowCaption(asWindowCaption);
-				CreateMessageBoxW(_W("Warning!"),
-									_W("Could not set displaymode and 640x480 is used instead!\n"));
-			}
+		}
+
+		// Remember the selected pixel resolution independently of the currently
+		// active drawable. Alt+Enter uses these values when choosing an exclusive
+		// fullscreen mode, while windowed sizes are stored in SDL logical units.
+		mlSelectedWidth = alWidth;
+		mlSelectedHeight = alHeight;
+		int initialLogicalW = 0, initialLogicalH = 0;
+		int initialPixelW = 0, initialPixelH = 0;
+		if (SDL_GetWindowSize(mpWindow, &initialLogicalW, &initialLogicalH) &&
+			SDL_GetWindowSizeInPixels(mpWindow, &initialPixelW, &initialPixelH) &&
+			initialLogicalW > 0 && initialLogicalH > 0 && initialPixelW > 0 && initialPixelH > 0)
+		{
+			mlWindowedWidth = (initialLogicalW * alWidth + initialPixelW / 2) / initialPixelW;
+			mlWindowedHeight = (initialLogicalH * alHeight + initialPixelH / 2) / initialPixelH;
 		}
 		else
 		{
-			SetWindowCaption(asWindowCaption);
+			mlWindowedWidth = alWidth;
+			mlWindowedHeight = alHeight;
 		}
+		if (mlWindowedWidth < 320) mlWindowedWidth = 320;
+		if (mlWindowedHeight < 200) mlWindowedHeight = 200;
+
+		bool fullscreenEntered = false;
+		if (abFullscreen)
+		{
+			SDL_DisplayID displayID = SDL_GetDisplayForWindow(mpWindow);
+			if (displayID == 0) displayID = SDL_GetPrimaryDisplay();
+
+			int modeCount = 0;
+			SDL_DisplayMode **availableModes = SDL_GetFullscreenDisplayModes(displayID, &modeCount);
+			const SDL_DisplayMode *requestedMode = NULL;
+			for (int i = 0; availableModes && i < modeCount; ++i)
+			{
+				const SDL_DisplayMode *mode = availableModes[i];
+				if (mode && mode->w == alWidth && mode->h == alHeight)
+				{
+					requestedMode = mode;
+					break;
+				}
+			}
+
+			// Only use fullscreen when SDL can actually apply the requested mode.
+			// SDL3's NULL fullscreen mode means desktop-sized borderless fullscreen,
+			// which would desynchronise the selected resolution from the GL drawable.
+			if (requestedMode != NULL && SDL_SetWindowFullscreenMode(mpWindow, requestedMode))
+			{
+				if (SDL_SetWindowFullscreen(mpWindow, true))
+				{
+					if (SDL_SyncWindow(mpWindow))
+					{
+						int modeWindowW = 0, modeWindowH = 0;
+						int modePixelW = 0, modePixelH = 0;
+						const bool gotModeWindow = SDL_GetWindowSize(mpWindow, &modeWindowW, &modeWindowH);
+						const bool gotModePixels = SDL_GetWindowSizeInPixels(mpWindow, &modePixelW, &modePixelH);
+						// SDL3 logical window coordinates can differ from physical drawable
+						// pixels on high-DPI displays. The chosen display mode is correct if
+						// the actual OpenGL drawable matches the requested resolution; mouse
+						// coordinates are scaled separately from logical window coordinates.
+						fullscreenEntered = gotModeWindow && gotModePixels &&
+							modeWindowW > 0 && modeWindowH > 0 &&
+							modePixelW == alWidth && modePixelH == alHeight;
+						if (!fullscreenEntered)
+							Log("SDL3 fullscreen returned window %dx%d / drawable %dx%d for requested drawable %dx%d; using a corrected windowed mode.\n",
+								modeWindowW, modeWindowH, modePixelW, modePixelH, alWidth, alHeight);
+					}
+					else
+						Log("SDL3 could not synchronise fullscreen mode: %s\n", SDL_GetError());
+				}
+				else
+					Log("SDL3 could not enter exclusive fullscreen: %s\n", SDL_GetError());
+			}
+			else
+			{
+				Log("Requested fullscreen mode %dx%d is unavailable; preserving the selected resolution in windowed mode.\n",
+					alWidth, alHeight);
+			}
+
+			if (availableModes) SDL_free(availableModes);
+		}
+
+		mbFullscreenActive = fullscreenEntered;
+		if (!fullscreenEntered)
+		{
+			// If exclusive fullscreen could not provide an exact pixel-sized
+			// drawable, do not silently switch to desktop fullscreen. A centered
+			// window keeps the user's selected resolution and framebuffer aligned.
+			if ((SDL_GetWindowFlags(mpWindow) & SDL_WINDOW_FULLSCREEN) != 0)
+				SDL_SetWindowFullscreen(mpWindow, false);
+			SDL_SetWindowFullscreenMode(mpWindow, NULL);
+			if (!SDL_SetWindowSize(mpWindow, alWidth, alHeight))
+				Log("SDL3 could not apply requested window size %dx%d: %s\n", alWidth, alHeight, SDL_GetError());
+			SDL_SetWindowPosition(mpWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+			SDL_SyncWindow(mpWindow);
+
+			// If Windows DPI scaling makes the initial window's drawable larger or
+			// smaller than the selected resolution, calibrate the logical window
+			// size against the actual pixel size. Retry a few times because native
+			// window size changes are asynchronous on some SDL3 backends.
+			for (int attempt = 0; attempt < 3; ++attempt)
+			{
+				int logicalW = 0, logicalH = 0, pixelW = 0, pixelH = 0;
+				if (!SDL_GetWindowSize(mpWindow, &logicalW, &logicalH) ||
+					!SDL_GetWindowSizeInPixels(mpWindow, &pixelW, &pixelH) ||
+					logicalW <= 0 || logicalH <= 0 || pixelW <= 0 || pixelH <= 0 ||
+					(pixelW == alWidth && pixelH == alHeight))
+					break;
+
+				int correctedW = (logicalW * alWidth + pixelW / 2) / pixelW;
+				int correctedH = (logicalH * alHeight + pixelH / 2) / pixelH;
+				if (correctedW < 1) correctedW = 1;
+				if (correctedH < 1) correctedH = 1;
+				if (correctedW == logicalW && correctedH == logicalH) break;
+				if (!SDL_SetWindowSize(mpWindow, correctedW, correctedH))
+					break;
+				SDL_SyncWindow(mpWindow);
+			}
+			int finalWindowedW = 0, finalWindowedH = 0;
+			if (SDL_GetWindowSize(mpWindow, &finalWindowedW, &finalWindowedH) &&
+				finalWindowedW > 0 && finalWindowedH > 0)
+			{
+				mlWindowedWidth = finalWindowedW;
+				mlWindowedHeight = finalWindowedH;
+			}
+		}
+
+		// Store the effective drawable size, not merely the requested mode.
+		// This also keeps rendering and mouse scaling correct if the display
+		// falls back to a corrected windowed size or uses a different pixel density.
+		int windowWidth = 0, windowHeight = 0;
+		int drawableWidth = 0, drawableHeight = 0;
+		const bool gotWindowSize = SDL_GetWindowSize(mpWindow, &windowWidth, &windowHeight);
+		const bool gotDrawableSize = SDL_GetWindowSizeInPixels(mpWindow, &drawableWidth, &drawableHeight);
+		if (gotDrawableSize && drawableWidth > 0 && drawableHeight > 0)
+			mvScreenSize = cVector2l(drawableWidth, drawableHeight);
+		else if (gotWindowSize && windowWidth > 0 && windowHeight > 0)
+			mvScreenSize = cVector2l(windowWidth, windowHeight);
+		Log(" Effective SDL3 window size: %dx%d; drawable: %dx%d (requested: %dx%d)\n",
+			windowWidth, windowHeight, (int)mvScreenSize.x, (int)mvScreenSize.y, alWidth, alHeight);
+		if (drawableWidth > 0 && drawableHeight > 0 &&
+			(drawableWidth != alWidth || drawableHeight != alHeight))
+			Warning("SDL3 drawable is %dx%d instead of selected %dx%d; OpenGL viewport will follow the actual drawable.\n",
+				drawableWidth, drawableHeight, alWidth, alHeight);
+		if (windowWidth != drawableWidth || windowHeight != drawableHeight)
+			Log("SDL3 logical window size differs from drawable size; input coordinates will be scaled between these spaces.\n");
+
+		mSDLGLContext = SDL_GL_CreateContext(mpWindow);
+		if (mSDLGLContext == NULL)
+		{
+			FatalError("Unable to create OpenGL context: %s\n", SDL_GetError());
+			SDL_DestroyWindow(mpWindow);
+			mpWindow = NULL;
+			return false;
+		}
+
+		// The native pixel size may settle only once SDL has created the GL
+		// context. Refresh immediately so SetupGL's viewport and subsequent
+		// screen-sized render targets use the actual selected drawable.
+		RefreshScreenSize();
 
 		Log(" Init Glee...");
 		if(GLeeInit())
@@ -233,14 +577,6 @@ namespace hpl {
 			Error(" Couldn't init glee!\n");
 		}
 
-		///Setup up windows specifc context:
-		#if defined(WIN32)
-			mGLContext = wglGetCurrentContext();
-			mDeviceContext = wglGetCurrentDC();
-		#elif defined(__linux__)
-		/*gDpy = XOpenDisplay(NULL);
-		glCtx = gPBuffer = 0;*/
-		#endif
 
 		//Check Multisample properties
 		CheckMultisampleCaps();
@@ -250,16 +586,15 @@ namespace hpl {
 
 		//Gamma
 		mfGammaCorrection = 1.0f;
-		SDL_GetGammaRamp(mvStartGammaArray[0],mvStartGammaArray[1],mvStartGammaArray[2]);
-
-		SDL_SetGamma(mfGammaCorrection,mfGammaCorrection,mfGammaCorrection);
+		// SDL3 intentionally removed display gamma-ramp APIs. Keep the requested
+		// value for callers; a renderer post-process can implement gamma later.
 
 		//GL
 		Log(" Setting up OpenGL\n");
 		SetupGL();
 
 		//Set the clear color
-		SDL_GL_SwapBuffers();
+		SDL_GL_SwapWindow(mpWindow);
 
 		return true;
 	}
@@ -275,7 +610,10 @@ namespace hpl {
 
 	void cLowLevelGraphicsSDL::SetupGL()
 	{
-		//Inits GL stuff
+		//Inits GL stuff. Set the viewport explicitly: SDL3 can enter an
+		//exclusive fullscreen mode after the window is created, and OpenGL's
+		//viewport does not automatically track the new drawable dimensions.
+		glViewport(0, 0, (GLsizei)mvScreenSize.x, (GLsizei)mvScreenSize.y);
 		//Set Shade model and clear color.
 		glShadeModel(GL_SMOOTH);
 		glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -418,7 +756,7 @@ namespace hpl {
 				//Debbug:
 				//return 0;
 
-				if(GLEE_ARB_vertex_program) return 1;
+				if(GLEE_VERSION_2_0) return 1;
 				else return 0;
 			}
 
@@ -428,7 +766,7 @@ namespace hpl {
 				//Debbug:
 				//return 0;
 
-				if(GLEE_ARB_fragment_program) return 1;
+				if(GLEE_VERSION_2_0) return 1;
 				else return 0;
 			}
 
@@ -460,29 +798,189 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	void cLowLevelGraphicsSDL::SetMouseGrab(bool abGrab)
+	{
+		const bool changed = (mbMouseGrabDesired != abGrab);
+		mbMouseGrabDesired = abGrab;
+		// Keep the desired mode even if input is initialized before the window.
+		// The next frame's SynchronizeMouseGrab() applies it once a window exists.
+		if (mpWindow == NULL) return;
+		ApplyMouseGrabState(changed && !abGrab);
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cLowLevelGraphicsSDL::SynchronizeMouseGrab()
+	{
+		// SDL3 can defer relative mode while focus is changing (e.g. opening the
+		// pause menu after Escape). Re-assert the requested state on input frames,
+		// but never warp the cursor here; only the actual mode transition may warp.
+		ApplyMouseGrabState(false);
+	}
+
+	//-----------------------------------------------------------------------
+
+	bool cLowLevelGraphicsSDL::ToggleFullscreen()
+	{
+		if (!mpWindow) return false;
+
+		const bool currentlyFullscreen =
+			(SDL_GetWindowFlags(mpWindow) & SDL_WINDOW_FULLSCREEN) != 0;
+
+		if (currentlyFullscreen)
+		{
+			// Capture the current windowed dimensions only when we have a valid
+			// windowed size; don't accidentally save the fullscreen desktop size.
+			if (!SDL_SetWindowFullscreen(mpWindow, false))
+			{
+				Log("Alt+Enter: could not leave fullscreen: %s\n", SDL_GetError());
+				return false;
+			}
+			SDL_SetWindowFullscreenMode(mpWindow, NULL);
+			if (!SDL_SetWindowSize(mpWindow, mlWindowedWidth, mlWindowedHeight))
+				Log("Alt+Enter: could not restore windowed size %dx%d: %s\n",
+					mlWindowedWidth, mlWindowedHeight, SDL_GetError());
+			SDL_SetWindowPosition(mpWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+			if (!SDL_SyncWindow(mpWindow))
+				Log("Alt+Enter: could not synchronise windowed mode: %s\n", SDL_GetError());
+			mbFullscreenActive = false;
+		}
+		else
+		{
+			int currentW = 0, currentH = 0;
+			if (SDL_GetWindowSize(mpWindow, &currentW, &currentH) && currentW > 0 && currentH > 0)
+			{
+				mlWindowedWidth = currentW;
+				mlWindowedHeight = currentH;
+			}
+
+			SDL_DisplayID displayID = SDL_GetDisplayForWindow(mpWindow);
+			if (displayID == 0) displayID = SDL_GetPrimaryDisplay();
+			int modeCount = 0;
+			SDL_DisplayMode **availableModes = SDL_GetFullscreenDisplayModes(displayID, &modeCount);
+			const SDL_DisplayMode *requestedMode = NULL;
+			for (int i = 0; availableModes && i < modeCount; ++i)
+			{
+				const SDL_DisplayMode *mode = availableModes[i];
+				if (mode && mode->w == mlSelectedWidth && mode->h == mlSelectedHeight)
+				{
+					requestedMode = mode;
+					break;
+				}
+			}
+
+			bool entered = false;
+			if (requestedMode && SDL_SetWindowFullscreenMode(mpWindow, requestedMode))
+				entered = SDL_SetWindowFullscreen(mpWindow, true);
+
+			// If the requested exclusive mode is unavailable, don't make Alt+Enter
+			// a dead key: use SDL3 desktop fullscreen, then refresh to the actual
+			// drawable size so the viewport stays aligned with the output.
+			if (!entered)
+			{
+				SDL_SetWindowFullscreenMode(mpWindow, NULL);
+				entered = SDL_SetWindowFullscreen(mpWindow, true);
+			}
+			if (availableModes) SDL_free(availableModes);
+			if (!entered)
+			{
+				SDL_SetWindowFullscreenMode(mpWindow, NULL);
+				Log("Alt+Enter: unable to enter fullscreen: %s\n", SDL_GetError());
+				return false;
+			}
+			if (!SDL_SyncWindow(mpWindow))
+				Log("Alt+Enter: could not synchronise fullscreen mode: %s\n", SDL_GetError());
+			mbFullscreenActive = true;
+		}
+
+		RefreshScreenSize();
+		if (mSDLGLContext && SDL_GL_MakeCurrent(mpWindow, mSDLGLContext))
+		{
+			glViewport(0, 0, (GLsizei)mvScreenSize.x, (GLsizei)mvScreenSize.y);
+			// SDL may temporarily release mouse grab while changing display modes.
+			// Reapply the existing desired state without changing menu/game policy.
+			ApplyMouseGrabState(false);
+		}
+		Log("Alt+Enter: %s; window=%dx%d drawable=%dx%d\n",
+			mbFullscreenActive ? "fullscreen" : "windowed",
+			(int)GetWindowSize().x, (int)GetWindowSize().y,
+			(int)mvScreenSize.x, (int)mvScreenSize.y);
+		return true;
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cLowLevelGraphicsSDL::ApplyMouseGrabState(bool abWarpAfterUnlock)
+	{
+		if (mpWindow == NULL) return;
+
+		if (mbMouseGrabDesired)
+		{
+			// Relative mode already confines the cursor for gameplay. Clear any
+			// leftover absolute confinement only when repairing a partial mode.
+			const bool mouseGrabbed = SDL_GetWindowMouseGrab(mpWindow);
+			const bool relativeMode = SDL_GetWindowRelativeMouseMode(mpWindow);
+			if (!mouseGrabbed || !relativeMode)
+			{
+				if (!SDL_SetWindowMouseRect(mpWindow, NULL))
+					Log("SDL3 could not clear mouse confinement rectangle: %s\n", SDL_GetError());
+			}
+
+			// Relative mode needs a focused window on some backends. If it is not
+			// focused yet, leave the requested state pending and retry next frame.
+			if ((SDL_GetWindowFlags(mpWindow) & SDL_WINDOW_INPUT_FOCUS) != 0)
+			{
+				if (!mouseGrabbed && !SDL_SetWindowMouseGrab(mpWindow, true))
+					Log("SDL3 could not grab the gameplay mouse: %s\n", SDL_GetError());
+				if (!relativeMode && !SDL_SetWindowRelativeMouseMode(mpWindow, true))
+					Log("SDL3 could not enable relative mouse mode: %s\n", SDL_GetError());
+			}
+		}
+		else
+		{
+			const bool relativeMode = SDL_GetWindowRelativeMouseMode(mpWindow);
+			const bool mouseGrabbed = SDL_GetWindowMouseGrab(mpWindow);
+
+			// SDL3 documents warping before leaving relative mode when the caller
+			// wants a predictable absolute cursor position. Doing it afterward can
+			// race the platform's relative-mode recenter operation on ESC.
+			if (abWarpAfterUnlock && (relativeMode || mouseGrabbed) &&
+				SDL_GetMouseFocus() == mpWindow)
+			{
+				int width = 0, height = 0;
+				if (SDL_GetWindowSize(mpWindow, &width, &height) && width > 0 && height > 0)
+					SDL_WarpMouseInWindow(mpWindow, (float)width * 0.5f, (float)height * 0.5f);
+			}
+
+			if (relativeMode && !SDL_SetWindowRelativeMouseMode(mpWindow, false))
+				Log("SDL3 could not disable relative mouse mode: %s\n", SDL_GetError());
+			if (mouseGrabbed && !SDL_SetWindowMouseGrab(mpWindow, false))
+				Log("SDL3 could not release the mouse grab: %s\n", SDL_GetError());
+			// Clear confinement only during a mode transition/repair. Calling the
+			// SDL setter every menu frame is unnecessary and can itself race cursor
+			// updates on some Windows SDL3 backends.
+			if (relativeMode || mouseGrabbed || abWarpAfterUnlock)
+			{
+				if (!SDL_SetWindowMouseRect(mpWindow, NULL))
+					Log("SDL3 could not clear mouse confinement rectangle: %s\n", SDL_GetError());
+			}
+		}
+	}
+
+	//-----------------------------------------------------------------------
+
 	void cLowLevelGraphicsSDL::ShowCursor(bool abX)
 	{
-		if(abX)
-			SDL_ShowCursor(SDL_ENABLE);
-		else
-			SDL_ShowCursor(SDL_DISABLE);
+		if (abX) SDL_ShowCursor();
+		else SDL_HideCursor();
 	}
 
 	//-----------------------------------------------------------------------
 
 	void cLowLevelGraphicsSDL::SetVsyncActive(bool abX)
 	{
-		#if defined(WIN32)
-		if(GLEE_WGL_EXT_swap_control)
-		{
-			wglSwapIntervalEXT(abX ? 1 : 0);
-		}
-		#elif defined(__linux__)
-		if (GLEE_GLX_SGI_swap_control)
-		{
-			glXSwapIntervalSGI(abX ? 1 : 0);
-		}
-		#endif
+		if (!SDL_GL_SetSwapInterval(abX ? 1 : 0))
+			Log("SDL3 could not change swap interval: %s\n", SDL_GetError());
 	}
 
 	//-----------------------------------------------------------------------
@@ -504,28 +1002,10 @@ namespace hpl {
 		//if(mfGammaCorrection == afX) return;
 
 		mfGammaCorrection = afX;
+		// SDL3 removed the display gamma-ramp API. SwapBuffers applies the
+		// equivalent transfer curve to the completed frame using GLSL.
 
-		SDL_SetGamma(mfGammaCorrection,mfGammaCorrection,mfGammaCorrection);
 
-		/*Uint16 GammaArray[3][256];
-
-		for (int iIndex = 0; iIndex < 256; iIndex++)
-		{
-			Uint16 iArrayValue = iIndex * ((int)(afX*127.0f) + 128);
-
-			if (iArrayValue > 65535)
-				iArrayValue = 65535;
-
-			GammaArray[0][iIndex] =
-			GammaArray[1][iIndex] =
-			GammaArray[2][iIndex] = iArrayValue;
-
-		}
-
-		//Set the GammaArray values into the display device context.
-		int bReturn = SDL_SetGammaRamp(GammaArray[0],GammaArray[1],GammaArray[2]);*/
-		/*if(bReturn!=-1) Log("Setting gamma worked!\n");
-		else		Log("Setting gamma FAILED!\n");*/
 	}
 
 	float cLowLevelGraphicsSDL::GetGammaCorrection()
@@ -628,7 +1108,7 @@ namespace hpl {
 
 	iGpuProgram* cLowLevelGraphicsSDL::CreateGpuProgram(const tString& asName, eGpuProgramType aType)
 	{
-		return hplNew( cCGProgram, (asName,mCG_Context, aType) );
+		return hplNew( cGLSLProgram, (asName, aType) );
 	}
 
 	//-----------------------------------------------------------------------
@@ -773,7 +1253,15 @@ namespace hpl {
 
 	void cLowLevelGraphicsSDL::SetTexture(unsigned int alUnit,iTexture* apTex)
 	{
+		/* Match the original HPL1 SDL1/Cg state contract: a cached texture bind
+		   returns without changing GL_ACTIVE_TEXTURE. Moving the active-unit
+		   change before this cache check was a port-only change; because render
+		   state visits every unit, it left the last unit selected even when its
+		   binding was unchanged. SetTextureConstantColor and legacy texture-env
+		   combiners intentionally operate on the caller's active unit. */
 		if(apTex == mpCurrentTexture[alUnit]) return;
+		if(GLEE_ARB_multitexture)
+			glActiveTextureARB(GL_TEXTURE0_ARB + alUnit);
 
 		GLenum NewTarget=0;
 		if(apTex)
@@ -782,10 +1270,7 @@ namespace hpl {
 		if(mpCurrentTexture[alUnit])
 			LastTarget = GetGLTextureTargetEnum(mpCurrentTexture[alUnit]->GetTarget());
 
-		//Check if multi texturing is supported.
-		if(GLEE_ARB_multitexture){
-			glActiveTextureARB(GL_TEXTURE0_ARB + alUnit);
-		}
+		// Requested texture unit was selected before the cache check above.
 
 		//If the current texture in this unit is a render target, unbind it.
 		if(mpCurrentTexture[alUnit]){
@@ -916,8 +1401,13 @@ namespace hpl {
 	}
 	void cLowLevelGraphicsSDL::SwapBuffers()
 	{
+		// SDL 1.2 changed the display's gamma ramp after all scene and GUI drawing.
+		// Reproduce that only on the default framebuffer, never on intermediate
+		// render targets, and keep neutral gamma (1.0) bit-for-bit untouched.
+		if (mpRenderTarget == NULL && mvScreenSize.x > 0 && mvScreenSize.y > 0)
+			ApplyDisplayGamma(mfGammaCorrection, (int)mvScreenSize.x, (int)mvScreenSize.y);
 		glFlush();
-		SDL_GL_SwapBuffers();
+		SDL_GL_SwapWindow(mpWindow);
 	}
 
 	//-----------------------------------------------------------------------
@@ -1746,15 +2236,8 @@ namespace hpl {
 
 		if(pTex==NULL)
 		{
-			#ifdef WIN32
-			if (!wglMakeCurrent(mDeviceContext, mGLContext)){
-				Log("Something went wrong...");
-			}
-			#elif defined(__linux__)
-			/*if (!glXMakeCurrent(dpy, gPBuffer, glCtx)) {
-				Log("Something went wrong...");
-			}*/
-			#endif
+			if (mpWindow && mSDLGLContext && !SDL_GL_MakeCurrent(mpWindow, mSDLGLContext))
+				Log("Unable to restore the SDL3 OpenGL context: %s\n", SDL_GetError());
 		}
 		else
 		{
@@ -1771,15 +2254,11 @@ namespace hpl {
 		}
 
 
-		//Old OGL 1.1 Code:
-		/*FlushRenderTarget();
-
-		mpRenderTarget = pTex;
-
-		if(mpRenderTarget==NULL)
-			glViewport(0,0,mvScreenSize.x,mvScreenSize.y);
+		// Keep the viewport in sync with whichever drawable/context is active.
+		if (mpRenderTarget == NULL)
+			glViewport(0, 0, (GLsizei)mvScreenSize.x, (GLsizei)mvScreenSize.y);
 		else
-			glViewport(0,0,pTex->GetWidth(),pTex->GetHeight());*/
+			glViewport(0, 0, mpRenderTarget->GetWidth(), mpRenderTarget->GetHeight());
 	}
 
 	//-----------------------------------------------------------------------
@@ -1813,6 +2292,40 @@ namespace hpl {
 	cVector2f cLowLevelGraphicsSDL::GetScreenSize()
 	{
 		return cVector2f((float)mvScreenSize.x, (float)mvScreenSize.y);
+	}
+
+	//-----------------------------------------------------------------------
+
+	cVector2f cLowLevelGraphicsSDL::GetWindowSize()
+	{
+		if (mpWindow)
+		{
+			int width = 0, height = 0;
+			if (SDL_GetWindowSize(mpWindow, &width, &height) && width > 0 && height > 0)
+				return cVector2f((float)width, (float)height);
+		}
+		return GetScreenSize();
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cLowLevelGraphicsSDL::RefreshScreenSize()
+	{
+		if (!mpWindow) return;
+
+		int width = 0, height = 0;
+		if (!SDL_GetWindowSizeInPixels(mpWindow, &width, &height) || width <= 0 || height <= 0) return;
+		if (mvScreenSize.x == width && mvScreenSize.y == height) return;
+
+		mvScreenSize = cVector2l(width, height);
+		Log("SDL3 drawable resized to %dx%d\n", width, height);
+		if (mpRenderTarget == NULL && mSDLGLContext)
+		{
+			if (SDL_GL_MakeCurrent(mpWindow, mSDLGLContext))
+				glViewport(0, 0, width, height);
+			else
+				Log("Could not make SDL3 OpenGL context current after resize: %s\n", SDL_GetError());
+		}
 	}
 
 	//-----------------------------------------------------------------------
@@ -1980,7 +2493,7 @@ namespace hpl {
 		case eTextureTarget_2D:		return GL_TEXTURE_2D;
 		case eTextureTarget_Rect:
 			{
-				return GL_TEXTURE_RECTANGLE_NV;
+				return GL_TEXTURE_RECTANGLE_ARB;
 			}
 		case eTextureTarget_CubeMap:	return GL_TEXTURE_CUBE_MAP_ARB;
 		case eTextureTarget_3D:		return GL_TEXTURE_3D;
@@ -2079,19 +2592,6 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
-	void cLowLevelGraphicsSDL::InitCG()
-	{
-		mCG_Context = cgCreateContext();
-	}
-
-	//-----------------------------------------------------------------------
-
-	void cLowLevelGraphicsSDL::ExitCG()
-	{
-		cgDestroyContext(mCG_Context);
-	}
-
-	//-----------------------------------------------------------------------
 
 	void cLowLevelGraphicsSDL::SetMatrixMode(eMatrix mType)
 	{

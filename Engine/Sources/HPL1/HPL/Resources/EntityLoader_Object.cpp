@@ -16,43 +16,43 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/EntityLoader_Object.h"
+#include "Resources/EntityLoader_Object.h"
 
-#include "system/String.h"
-#include "scene/World3D.h"
-#include "system/LowLevelSystem.h"
-#include "implementation/tinyXML/tinyxml.h"
+#include "System/String.h"
+#include "Scene/World3D.h"
+#include "System/LowLevelSystem.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
-#include "physics/PhysicsJoint.h"
-#include "physics/PhysicsController.h"
-#include "physics/CollideShape.h"
-#include "physics/PhysicsJointBall.h"
-#include "physics/PhysicsJointHinge.h"
-#include "physics/PhysicsJointScrew.h"
-#include "physics/PhysicsJointSlider.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
+#include "Physics/PhysicsJoint.h"
+#include "Physics/PhysicsController.h"
+#include "Physics/CollideShape.h"
+#include "Physics/PhysicsJointBall.h"
+#include "Physics/PhysicsJointHinge.h"
+#include "Physics/PhysicsJointScrew.h"
+#include "Physics/PhysicsJointSlider.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
-#include "resources/MeshManager.h"
-#include "resources/MaterialManager.h"
-#include "resources/AnimationManager.h"
-#include "resources/MeshLoaderHandler.h"
-#include "resources/FileSearcher.h"
+#include "Resources/MeshManager.h"
+#include "Resources/MaterialManager.h"
+#include "Resources/AnimationManager.h"
+#include "Resources/MeshLoaderHandler.h"
+#include "Resources/FileSearcher.h"
 
-#include "graphics/Mesh.h"
-#include "graphics/SubMesh.h"
-#include "graphics/Animation.h"
-#include "scene/AnimationState.h"
-#include "scene/MeshEntity.h"
-#include "scene/Node3D.h"
+#include "Graphics/Mesh.h"
+#include "Graphics/SubMesh.h"
+#include "Graphics/Animation.h"
+#include "Scene/AnimationState.h"
+#include "Scene/MeshEntity.h"
+#include "Scene/Node3D.h"
 
-#include "scene/Light3DSpot.h"
+#include "Scene/Light3DSpot.h"
 
-#include "haptic/Haptic.h"
-#include "haptic/LowLevelHaptic.h"
-#include "haptic/HapticShape.h"
+#include "Haptic/Haptic.h"
+#include "Haptic/LowLevelHaptic.h"
+#include "Haptic/HapticShape.h"
 
 namespace hpl {
 

@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/OpenALSoundChannel.h"
-#include "implementation/OpenALSoundData.h"
-#include "resources/SoundManager.h"
+#include "Implementation/OpenALSoundChannel.h"
+#include "Implementation/OpenALSoundData.h"
+#include "Resources/SoundManager.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
 namespace hpl {
 

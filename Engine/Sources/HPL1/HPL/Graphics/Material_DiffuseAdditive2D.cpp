@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Material_DiffuseAdditive2D.h"
+#include "Graphics/Material_DiffuseAdditive2D.h"
 
 namespace hpl {
 

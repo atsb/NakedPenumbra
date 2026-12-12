@@ -19,10 +19,10 @@
 #ifndef HPL_GPU_PROGRAM_H
 #define HPL_GPU_PROGRAM_H
 
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
-#include "resources/ResourceBase.h"
-#include "graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Resources/ResourceBase.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

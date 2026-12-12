@@ -16,12 +16,12 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Material_BumpSpec2D.h"
-#include "graphics/Renderer2D.h"
-#include "scene/Light.h"
-#include "scene/Camera.h"
-#include "resources/GpuProgramManager.h"
-#include "graphics/GPUProgram.h"
+#include "Graphics/Material_BumpSpec2D.h"
+#include "Graphics/Renderer2D.h"
+#include "Scene/Light.h"
+#include "Scene/Camera.h"
+#include "Resources/GpuProgramManager.h"
+#include "Graphics/GPUProgram.h"
 
 
 namespace hpl {

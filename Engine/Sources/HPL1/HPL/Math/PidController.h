@@ -19,7 +19,7 @@
 #ifndef HPL_PID_CONTROLLER_H
 #define HPL_PID_CONTROLLER_H
 
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

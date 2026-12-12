@@ -20,9 +20,9 @@
 #define HPL_TILELAYER_H
 
 #include <vector>
-#include "scene/Tile.h"
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
+#include "Scene/Tile.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

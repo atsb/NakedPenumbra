@@ -16,27 +16,30 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/PhysicsWorldNewton.h"
+#include "Implementation/PhysicsWorldNewton.h"
+#include "../../../PenumbraOverture/PenumbraOverture/StartupTrace.h"
+#include <cmath>
+#include <chrono>
 
-#include "implementation/CollideShapeNewton.h"
-#include "implementation/PhysicsBodyNewton.h"
-#include "implementation/PhysicsMaterialNewton.h"
-#include "implementation/CharacterBodyNewton.h"
+#include "Implementation/CollideShapeNewton.h"
+#include "Implementation/PhysicsBodyNewton.h"
+#include "Implementation/PhysicsMaterialNewton.h"
+#include "Implementation/CharacterBodyNewton.h"
 
-#include "implementation/PhysicsJointBallNewton.h"
-#include "implementation/PhysicsJointHingeNewton.h"
-#include "implementation/PhysicsJointScrewNewton.h"
-#include "implementation/PhysicsJointSliderNewton.h"
+#include "Implementation/PhysicsJointBallNewton.h"
+#include "Implementation/PhysicsJointHingeNewton.h"
+#include "Implementation/PhysicsJointScrewNewton.h"
+#include "Implementation/PhysicsJointSliderNewton.h"
 
-#include "implementation/PhysicsControllerNewton.h"
+#include "Implementation/PhysicsControllerNewton.h"
 
-#include "scene/World3D.h"
-#include "scene/PortalContainer.h"
+#include "Scene/World3D.h"
+#include "Scene/PortalContainer.h"
 
-#include "system/LowLevelSystem.h"
-#include "graphics/VertexBuffer.h"
-#include "graphics/LowLevelGraphics.h"
-#include "math/Math.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/VertexBuffer.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Math/Math.h"
 
 namespace hpl {
 
@@ -98,34 +101,65 @@ namespace hpl {
 
 	void cPhysicsWorldNewton::Simulate(float afTimeStep)
 	{
-		//cPhysicsBodyNewton::SetUseCallback(false);
-		//static lUpdate =0;
+        const bool tracePhysics = PenumbraStartupTraceEnabled();
+        static unsigned long long newtonUpdateCallCount = 0;
+        auto runNewtonUpdate = [&](float step) {
+            if (!tracePhysics) {
+                NewtonUpdate(mpNewtonWorld, step);
+                return;
+            }
+            const unsigned long long callId = ++newtonUpdateCallCount;
+            const bool traceThisCall = callId <= 3 || (callId % 10) == 0;
+            if (!traceThisCall) {
+                NewtonUpdate(mpNewtonWorld, step);
+                return;
+            }
+            const auto begin = std::chrono::steady_clock::now();
+            NewtonUpdate(mpNewtonWorld, step);
+            const auto end = std::chrono::steady_clock::now();
+            PenumbraStartupTrace("PHYSICS NewtonUpdate call=%llu dt=%g elapsed_ms=%.3f\n", callId, step,
+                std::chrono::duration<double, std::milli>(end - begin).count());
+        };
+        if (!std::isfinite(afTimeStep)) {
+            PenumbraStartupTrace("PHYSICS Simulate rejected non-finite timestep=%g\n", afTimeStep);
+            return;
+        }
+        if (!std::isfinite(mfMaxTimeStep) || mfMaxTimeStep <= 0.0f) {
+            PenumbraStartupTrace("PHYSICS Simulate repaired invalid maxStep=%g to 1/60\n", mfMaxTimeStep);
+            mfMaxTimeStep = 1.0f / 60.0f;
+        }
+        int substeps = 0;
+        const float originalStep = afTimeStep;
+        while (afTimeStep > mfMaxTimeStep && substeps < 1000) {
+            runNewtonUpdate(mfMaxTimeStep);
+            afTimeStep -= mfMaxTimeStep;
+            ++substeps;
+        }
+        if (substeps >= 1000) {
+            PenumbraStartupTrace("PHYSICS Simulate substep limit reached original=%g remaining=%g maxStep=%g\n",
+                originalStep, afTimeStep, mfMaxTimeStep);
+        }
+        if (afTimeStep > 0.0f || originalStep <= 0.0f) {
+            runNewtonUpdate(afTimeStep);
+        }
 
-		//if(lUpdate % 30==0)
-		{
-			while(afTimeStep>mfMaxTimeStep)
-			{
-				NewtonUpdate(mpNewtonWorld, mfMaxTimeStep);
-				afTimeStep -= mfMaxTimeStep;
-			}
-			NewtonUpdate(mpNewtonWorld, afTimeStep);
-		}
-		//lUpdate++;
-		//cPhysicsBodyNewton::SetUseCallback(true);
-
-		tPhysicsBodyListIt it = mlstBodies.begin();
-		for(;it != mlstBodies.end(); ++it)
-		{
-			cPhysicsBodyNewton* pBody = static_cast<cPhysicsBodyNewton*>(*it);
-			pBody->ClearForces();
-		}
+        tPhysicsBodyListIt it = mlstBodies.begin();
+        for (; it != mlstBodies.end(); ++it) {
+            cPhysicsBodyNewton* pBody = static_cast<cPhysicsBodyNewton*>(*it);
+            pBody->ClearForces();
+        }
 	}
 
 	//-----------------------------------------------------------------------
 
 	void cPhysicsWorldNewton::SetMaxTimeStep(float afTimeStep)
 	{
-		mfMaxTimeStep = afTimeStep;
+        if (!std::isfinite(afTimeStep) || afTimeStep <= 0.0f) {
+            PenumbraStartupTrace("PHYSICS SetMaxTimeStep rejected=%g; using 1/60\n", afTimeStep);
+            afTimeStep = 1.0f / 60.0f;
+        }
+        mfMaxTimeStep = afTimeStep;
+        PenumbraStartupTrace("PHYSICS SetMaxTimeStep value=%g\n", mfMaxTimeStep);
 	}
 
 	float cPhysicsWorldNewton::GetMaxTimeStep()

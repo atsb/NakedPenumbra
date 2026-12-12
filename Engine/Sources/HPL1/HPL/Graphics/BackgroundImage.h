@@ -20,9 +20,9 @@
 #define HPL_BACKGROUND_IMAGE_H
 
 #include <map>
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
-#include "graphics/Material.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

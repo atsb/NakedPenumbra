@@ -20,8 +20,8 @@
 #define HPL_SERIALIZE_CLASS_H
 
 #include <map>
-#include "system/SystemTypes.h"
-#include "system/MemoryManager.h"
+#include "System/SystemTypes.h"
+#include "System/MemoryManager.h"
 
 class TiXmlElement;
 

@@ -20,7 +20,7 @@
 #define HPL_MULTI_IMAGE_ENTITY_H
 
 #include <map>
-#include "scene/ImageEntity.h"
+#include "Scene/ImageEntity.h"
 
 namespace hpl {
 

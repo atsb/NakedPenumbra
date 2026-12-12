@@ -40,11 +40,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <SDL3/SDL_video.h>
 #include "GL/GLee.h"
-
-#if defined(__APPLE__) || defined(__APPLE_CC__)
-	#include <Carbon/Carbon.h>
-#endif
 
 typedef GLuint(*GLEE_LINK_FUNCTION)(void);
 
@@ -56,29 +53,9 @@ GLboolean __GLeeInited=GL_FALSE;
 
 void * __GLeeGetProcAddress(const char *extname)
 {
-#ifdef WIN32
-	return (void*)wglGetProcAddress(extname);
-#elif defined(__APPLE__) || defined(__APPLE_CC__)
-    CFBundleRef bundle;
-    CFURLRef bundleURL = CFURLCreateWithFileSystemPath(kCFAllocatorDefault, CFSTR("/System/Library/Frameworks/OpenGL.framework"), kCFURLPOSIXPathStyle, true);
-
-    CFStringRef functionName = CFStringCreateWithCString(kCFAllocatorDefault, extname, kCFStringEncodingASCII);
-
-    void *function;
-
-    bundle = CFBundleCreate(kCFAllocatorDefault, bundleURL);
-    assert(bundle != NULL);
-
-    function = CFBundleGetFunctionPointerForName(bundle, functionName);
-
-    CFRelease(bundleURL);
-    CFRelease(functionName);
-    CFRelease(bundle);
-
-    return function;
-#else
-	return (void*)glXGetProcAddressARB((const GLubyte *)extname);
-#endif
+	/* Cross-platform OpenGL loader via SDL3 (WGL on Windows, OpenGL.framework on macOS,
+	 * GLX/EGL on Linux) without deprecated Carbon/AGL or hard GLX dependencies. */
+	return (void*)SDL_GL_GetProcAddress(extname);
 }
 
 

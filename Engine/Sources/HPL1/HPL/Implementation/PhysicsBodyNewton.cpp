@@ -16,15 +16,15 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/PhysicsBodyNewton.h"
+#include "Implementation/PhysicsBodyNewton.h"
 
-#include "implementation/CollideShapeNewton.h"
-#include "implementation/PhysicsWorldNewton.h"
-#include "implementation/PhysicsMaterialNewton.h"
-#include "system/LowLevelSystem.h"
-#include "graphics/LowLevelGraphics.h"
-#include "math/Math.h"
-#include "scene/Node3D.h"
+#include "Implementation/CollideShapeNewton.h"
+#include "Implementation/PhysicsWorldNewton.h"
+#include "Implementation/PhysicsMaterialNewton.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Math/Math.h"
+#include "Scene/Node3D.h"
 
 namespace hpl {
 
@@ -323,7 +323,10 @@ namespace hpl {
 	}
 	bool cPhysicsBodyNewton::GetEnabled() const
 	{
-		return NewtonBodyGetSleepingState(mpNewtonBody) ==0?false: true;
+		// Original HPL1/Newton 1.53 contract: the misleadingly named
+		// NewtonBodyGetSleepingState export exposes Newton's active-state bit.
+		// Freeze clears it and Unfreeze sets it.
+		return NewtonBodyGetSleepingState(mpNewtonBody) == 0 ? false : true;
 	}
 
 	//-----------------------------------------------------------------------

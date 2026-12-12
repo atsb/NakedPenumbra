@@ -20,12 +20,12 @@
 #define HPL_MATERIAL_H
 
 #include <vector>
-#include "graphics/Texture.h"
-#include "system/SystemTypes.h"
-#include "resources/ResourceImage.h"
-#include "resources/ResourceBase.h"
-#include "graphics/LowLevelGraphics.h"
-#include "graphics/GPUProgram.h"
+#include "Graphics/Texture.h"
+#include "System/SystemTypes.h"
+#include "Resources/ResourceImage.h"
+#include "Resources/ResourceBase.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Graphics/GPUProgram.h"
 
 class TiXmlElement;
 

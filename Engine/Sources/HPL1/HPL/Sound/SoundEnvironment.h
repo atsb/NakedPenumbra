@@ -19,7 +19,7 @@
 #ifndef HPL_SOUNDENVIRONMENT_H
 #define HPL_SOUNDENVIRONMENT_H
 
-#include "system/String.h"
+#include "System/String.h"
 
 namespace hpl
 {

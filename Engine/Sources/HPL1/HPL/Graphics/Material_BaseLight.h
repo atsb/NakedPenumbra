@@ -20,8 +20,8 @@
 #define HPL_MATERIAL_BASE_LIGHT_H
 
 #include <vector>
-#include "graphics/Material.h"
-#include "scene/Light3D.h"
+#include "Graphics/Material.h"
+#include "Scene/Light3D.h"
 
 enum eBaseLightProgram
 {

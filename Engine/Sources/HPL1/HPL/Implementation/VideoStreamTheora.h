@@ -19,7 +19,7 @@
 #ifndef HPL_VIDEO_STREAM_THEORA_H
 #define HPL_VIDEO_STREAM_THEORA_H
 
-#include "graphics/VideoStream.h"
+#include "Graphics/VideoStream.h"
 
 #include <theora/theora.h>
 

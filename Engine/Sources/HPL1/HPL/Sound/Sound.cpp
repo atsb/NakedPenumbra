@@ -16,12 +16,12 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "sound/Sound.h"
-#include "system/LowLevelSystem.h"
-#include "sound/LowLevelSound.h"
-#include "resources/Resources.h"
-#include "sound/SoundHandler.h"
-#include "sound/MusicHandler.h"
+#include "Sound/Sound.h"
+#include "System/LowLevelSystem.h"
+#include "Sound/LowLevelSound.h"
+#include "Resources/Resources.h"
+#include "Sound/SoundHandler.h"
+#include "Sound/MusicHandler.h"
 
 
 namespace hpl {

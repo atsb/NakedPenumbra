@@ -19,7 +19,7 @@
 #ifndef HPL_WIDGET_CHECK_BOX_H
 #define HPL_WIDGET_CHECK_BOX_H
 
-#include "gui/Widget.h"
+#include "GUI/Widget.h"
 
 namespace hpl {
 

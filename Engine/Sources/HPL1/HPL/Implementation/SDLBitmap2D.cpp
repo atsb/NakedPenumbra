@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/SDLBitmap2D.h"
+#include "Implementation/SDLBitmap2D.h"
 
 
 
@@ -35,7 +35,7 @@ namespace hpl {
 		mlWidth = 0;
 
 		cSDLPixelFormat *pFmt = static_cast<cSDLPixelFormat*>(apPxlFmt);
-		mpSDLPixelFmt32 = pFmt->GetSDLPixelFormat32();
+		mSDLPixelFmt32 = pFmt->GetSDLPixelFormat32();
 	}
 
 	cSDLBitmap2D::cSDLBitmap2D(SDL_Surface* apSurface,iPixelFormat *apPxlFmt,const tString& asType) :
@@ -48,11 +48,11 @@ namespace hpl {
 		msType = asType;
 
 		cSDLPixelFormat *pFmt = static_cast<cSDLPixelFormat*>(apPxlFmt);
-		mpSDLPixelFmt32 = pFmt->GetSDLPixelFormat32();
+		mSDLPixelFmt32 = pFmt->GetSDLPixelFormat32();
 	}
 	cSDLBitmap2D::~cSDLBitmap2D()
 	{
-		SDL_FreeSurface(mpSurface);
+		if (mpSurface) SDL_DestroySurface(mpSurface);
 	}
 
 	//-----------------------------------------------------------------------
@@ -75,11 +75,13 @@ namespace hpl {
 		cSDLBitmap2D* pBmp = static_cast<cSDLBitmap2D*>(apDest);
 
 		SDL_Rect rect;
-		rect.x = avDestPos.x;
-		rect.y = avDestPos.y;
+		rect.x = (int)avDestPos.x;
+		rect.y = (int)avDestPos.y;
+		rect.w = (int)mlWidth;
+		rect.h = (int)mlHeight;
 
-		int lDestSize = pBmp->GetSurface()->format->BytesPerPixel;
-		int lSrcSize = mpSurface->format->BytesPerPixel;
+		int lDestSize = SDL_GetPixelFormatDetails(pBmp->GetSurface()->format)->bytes_per_pixel;
+		int lSrcSize = SDL_GetPixelFormatDetails(mpSurface->format)->bytes_per_pixel;
 
 		unsigned char* destBuffer = (unsigned char*)pBmp->GetSurface()->pixels;
 		unsigned char* srcBuffer = (unsigned char*)mpSurface->pixels;
@@ -112,10 +114,10 @@ namespace hpl {
 		rect.w = aRect.w<=0?mlWidth:aRect.w;
 		rect.h = aRect.h<=0?mlHeight:aRect.h;
 
-		unsigned int col = SDL_MapRGBA(mpSDLPixelFmt32,(int)(aColor.r*255.0f),(int)(aColor.g*255.0f),
-										(int)(aColor.b*255.0f),(int)(aColor.a*255.0f));
+		unsigned int col = SDL_MapRGBA(SDL_GetPixelFormatDetails(mSDLPixelFmt32), NULL, (Uint8)(aColor.r*255.0f), (Uint8)(aColor.g*255.0f),
+										(Uint8)(aColor.b*255.0f), (Uint8)(aColor.a*255.0f));
 
-		SDL_FillRect(mpSurface, &rect,col);
+		SDL_FillSurfaceRect(mpSurface, &rect,col);
 	}
 
 	//-----------------------------------------------------------------------
@@ -129,9 +131,7 @@ namespace hpl {
 
 	bool cSDLBitmap2D::Create(cVector2l avSize, unsigned int alBpp)
 	{
-		mpSurface = SDL_CreateRGBSurface(SDL_SWSURFACE, avSize.x, avSize.y, 32,
-			mpSDLPixelFmt32->Rmask, mpSDLPixelFmt32->Gmask,
-			mpSDLPixelFmt32->Bmask, mpSDLPixelFmt32->Amask);
+		mpSurface = SDL_CreateSurface((int)avSize.x, (int)avSize.y, mSDLPixelFmt32);
 
 		if(mpSurface==NULL) return false;
 
@@ -157,7 +157,7 @@ namespace hpl {
 
 	int cSDLBitmap2D::GetNumChannels()
 	{
-		return mpSurface->format->BytesPerPixel;
+		return SDL_GetPixelFormatDetails(mpSurface->format)->bytes_per_pixel;
 	}
 
 	//-----------------------------------------------------------------------

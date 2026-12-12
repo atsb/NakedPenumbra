@@ -23,10 +23,10 @@
 #include <unistd.h>
 #endif
 #include <Newton.h>
-#include "implementation/PhysicsWorldNewton.h"
-#include "implementation/PhysicsBodyNewton.h"
+#include "Implementation/PhysicsWorldNewton.h"
+#include "Implementation/PhysicsBodyNewton.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

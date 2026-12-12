@@ -19,8 +19,8 @@
 #ifndef HPL_MESH_TYPES_H
 #define HPL_MESH_TYPES_H
 
-#include "math/MathTypes.h"
-#include "math/BoundingVolume.h"
+#include "Math/MathTypes.h"
+#include "Math/BoundingVolume.h"
 
 namespace hpl {
 

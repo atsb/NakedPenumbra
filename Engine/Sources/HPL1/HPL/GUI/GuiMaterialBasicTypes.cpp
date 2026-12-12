@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "gui/GuiMaterialBasicTypes.h"
+#include "GUI/GuiMaterialBasicTypes.h"
 
-#include "graphics/LowLevelGraphics.h"
+#include "Graphics/LowLevelGraphics.h"
 
 namespace hpl {
 

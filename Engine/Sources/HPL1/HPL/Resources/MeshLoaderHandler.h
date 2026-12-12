@@ -21,11 +21,11 @@
 
 #include <list>
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
 
-#include "resources/MeshLoader.h"
+#include "Resources/MeshLoader.h"
 
 namespace hpl {
 

@@ -107,8 +107,55 @@ static cButtonHandlerAction gvDefaultActions[] = {
 //{"Taunt","Keyboard",eKey_t,false},
 {"PrintLog","Keyboard",eKey_l,false},
 
-{"","",0}
+{"","",0,false}
 };
+
+// Default plug-and-play SDL3 gamepad bindings (secondary actions so keyboard/mouse
+// stays intact and both input methods work simultaneously out of the box).
+static cButtonHandlerAction gvDefaultGamepadActions[] = {
+{"Forward","None",-1,true},
+{"Backward","None",-1,true},
+{"Left","None",-1,true},
+{"Right","None",-1,true},
+
+{"LeanLeft","GamepadButton",eGamepadButton_LeftShoulder,true},
+{"LeanRight","GamepadButton",eGamepadButton_RightShoulder,true},
+
+{"Run","GamepadButton",eGamepadButton_LeftStick,true},
+{"Jump","GamepadButton",eGamepadButton_A,true},
+{"Crouch","GamepadButton",eGamepadButton_B,true},
+
+{"InteractMode","GamepadButton",eGamepadButton_RightStick,true},
+{"LookMode","GamepadButton",eGamepadButton_DPadRight,true},
+
+{"Holster","GamepadButton",eGamepadButton_DPadLeft,true},
+
+{"Examine","GamepadButton",eGamepadButton_LeftTrigger,true},
+{"Interact","GamepadButton",eGamepadButton_RightTrigger,true},
+
+{"Inventory","GamepadButton",eGamepadButton_Back,true},
+{"NoteBook","GamepadButton",eGamepadButton_DPadUp,true},
+{"PersonalNotes","GamepadButton",eGamepadButton_DPadDown,true},
+
+{"WheelUp","GamepadButton",eGamepadButton_DPadUp,false},
+{"WheelDown","GamepadButton",eGamepadButton_DPadDown,false},
+
+{"Flashlight","GamepadButton",eGamepadButton_X,true},
+{"GlowStick","GamepadButton",eGamepadButton_Y,true},
+
+{"Escape","GamepadButton",eGamepadButton_Start,false},
+
+{"","",0,false}
+};
+
+namespace {
+	float ApplyStickCurve(float afVal)
+	{
+		float fAbs = afVal < 0.0f ? -afVal : afVal;
+		float fCurved = 0.35f * fAbs + 0.65f * fAbs * fAbs;
+		return afVal < 0.0f ? -fCurved : fCurved;
+	}
+}
 
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
@@ -132,7 +179,22 @@ cButtonHandler::cButtonHandler(cInit *apInit)  : iUpdateable("ButtonHandler")
 
 	mlNumOfActions =0;
 
-	// INIT ALL ACTIONS USED
+	mbPadUiConfirmDown = false;
+	mbPadUiConfirmPressed = false;
+	mbPadUiConfirmReleased = false;
+	mbPadUiConfirmDoubleClick = false;
+	mfPadUiConfirmDoubleTimer = -1.0f;
+
+	mbPadUiSecondaryDown = false;
+	mbPadUiSecondaryPressed = false;
+	mbPadUiSecondaryReleased = false;
+
+	mbPadUiBackDown = false;
+	mbPadUiBackPressed = false;
+
+	mbGamepadSprintLatched = false;
+
+	// INIT ALL PRIMARY ACTIONS USED
 	cButtonHandlerAction *pBHAction = &gvDefaultActions[0];
 	while(pBHAction->msName != "")
 	{
@@ -155,11 +217,39 @@ cButtonHandler::cButtonHandler(cInit *apInit)  : iUpdateable("ButtonHandler")
 		++mlNumOfActions;
 	}
 
+	// INIT ALL SECONDARY (GAMEPAD) ACTIONS USED
+	cButtonHandlerAction *pGPAction = &gvDefaultGamepadActions[0];
+	while(pGPAction->msName != "")
+	{
+		tString sName = pGPAction->msName;
+		tString sType = pGPAction->mbConfig
+			? mpInit->mpConfig->GetString("GamepadKeys", sName+"_Type", pGPAction->msType)
+			: pGPAction->msType;
+		tString sVal = pGPAction->mbConfig
+			? mpInit->mpConfig->GetString("GamepadKeys", sName+"_Val", cString::ToString(pGPAction->mlVal))
+			: cString::ToString(pGPAction->mlVal);
+
+		if(sType != "" && sType != "None")
+		{
+			iAction *pAction = ActionFromTypeAndVal(sName, sType, sVal);
+			if(pAction)
+			{
+				mpInput->AddSecondaryAction(pAction);
+			}
+		}
+
+		++pGPAction;
+	}
 
 	// LOAD SETTINGS
 	mfMouseSensitivity = mpInit->mpConfig->GetFloat("Controls","MouseSensitivity",1.0f);
 	mbInvertMouseY = mpInit->mpConfig->GetBool("Controls","InvertMouseY",false);
 	mbToggleCrouch = mpInit->mpConfig->GetBool("Controls","ToggleCrouch",true);
+
+	mfGamepadSensitivity = mpInit->mpConfig->GetFloat("Controls","GamepadSensitivity",1.2f);
+	mfGamepadDeadzone = mpInit->mpConfig->GetFloat("Controls","GamepadDeadzone",0.15f);
+	mbInvertGamepadY = mpInit->mpConfig->GetBool("Controls","InvertGamepadY",false);
+	ApplyGamepadSettings();
 }
 
 //-----------------------------------------------------------------------
@@ -203,6 +293,8 @@ void cButtonHandler::OnPostSceneDraw()
 void cButtonHandler::Update(float afTimeStep)
 {
 	static bool bLockState = true;
+	UpdateGamepadUiState(afTimeStep);
+
 	///////////////////////////////////
 	// GLOBAL Key Strokes
 	///////////////////////////////////
@@ -238,11 +330,11 @@ void cButtonHandler::Update(float afTimeStep)
 	///////////////////////////////////
 	if(mState == eButtonHandlerState_DemoEndText)
 	{
-		if(	mpInput->BecameTriggerd("Escape"))	
+		if(	mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed)	
 			mpInit->mpDemoEndText->OnButtonDown();
-		if(mpInput->BecameTriggerd("LeftClick"))
+		if(mpInput->BecameTriggerd("LeftClick") || mbPadUiConfirmPressed)
 			mpInit->mpDemoEndText->OnMouseDown(eMButton_Left);
-		if(mpInput->BecameTriggerd("RightClick"))
+		if(mpInput->BecameTriggerd("RightClick") || mbPadUiSecondaryPressed)
 			mpInit->mpDemoEndText->OnMouseDown(eMButton_Right);
 	}
 	///////////////////////////////////
@@ -250,11 +342,11 @@ void cButtonHandler::Update(float afTimeStep)
 	///////////////////////////////////
 	else if(mState == eButtonHandlerState_Credits)
 	{
-		if(	mpInput->BecameTriggerd("Escape"))	
+		if(	mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed)	
 			mpInit->mpCredits->OnButtonDown();
-		if(mpInput->BecameTriggerd("LeftClick"))
+		if(mpInput->BecameTriggerd("LeftClick") || mbPadUiConfirmPressed)
 			mpInit->mpCredits->OnMouseDown(eMButton_Left);
-		if(mpInput->BecameTriggerd("RightClick"))
+		if(mpInput->BecameTriggerd("RightClick") || mbPadUiSecondaryPressed)
 			mpInit->mpCredits->OnMouseDown(eMButton_Right);
 	}
 	///////////////////////////////////
@@ -262,11 +354,11 @@ void cButtonHandler::Update(float afTimeStep)
 	///////////////////////////////////
 	else if(mState == eButtonHandlerState_PreMenu)
 	{
-		if(	mpInput->BecameTriggerd("Escape"))	
+		if(	mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed)	
 			mpInit->mpPreMenu->OnButtonDown();
-		if(mpInput->BecameTriggerd("LeftClick"))
+		if(mpInput->BecameTriggerd("LeftClick") || mbPadUiConfirmPressed)
 			mpInit->mpPreMenu->OnMouseDown(eMButton_Left);
-		if(mpInput->BecameTriggerd("RightClick"))
+		if(mpInput->BecameTriggerd("RightClick") || mbPadUiSecondaryPressed)
 			mpInit->mpPreMenu->OnMouseDown(eMButton_Right);
 	}
 	///////////////////////////////////
@@ -276,7 +368,10 @@ void cButtonHandler::Update(float afTimeStep)
 	{
 		if(	mpInput->BecameTriggerd("Escape") ||
 			mpInput->BecameTriggerd("RightClick") ||
-			mpInput->BecameTriggerd("LeftClick"))
+			mpInput->BecameTriggerd("LeftClick") ||
+			mbPadUiConfirmPressed ||
+			mbPadUiSecondaryPressed ||
+			mbPadUiBackPressed)
 		{
 			mpInit->mpMapLoadText->SetActive(false);
 		}
@@ -286,53 +381,65 @@ void cButtonHandler::Update(float afTimeStep)
 	///////////////////////////////////
 	else if(mState == eButtonHandlerState_MainMenu)
 	{
-		if(mpInput->BecameTriggerd("Escape"))
+		// When the MainMenu is actively waiting for a key/button press to rebind
+		// an action, let MainMenu consume the press without closing or clicking widgets.
+		bool bWaitingForBind = mpInit->mpMainMenu->IsWaitingForInput();
+		if(!bWaitingForBind)
 		{
-			mpInit->mpMainMenu->Exit();
+			if(mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed)
+			{
+				mpInit->mpMainMenu->Exit();
+			}
+
+			if(	mpInput->BecameTriggerd("RightClick") ||
+				(mpInit->mbHasHaptics && mpInput->BecameTriggerd("MouseClickRight")) ||
+				mbPadUiSecondaryPressed)
+			{
+				mpInit->mpMainMenu->OnMouseDown(eMButton_Right);
+				mpInput->BecameTriggerd("Examine");
+			}
+			if(mpInput->WasTriggerd("RightClick") || mbPadUiSecondaryReleased)
+			{
+				mpInit->mpMainMenu->OnMouseUp(eMButton_Right);
+			}
+			if(mpInput->DoubleTriggerd("RightClick",0.15f))
+			{
+				mpInit->mpMainMenu->OnMouseDoubleClick(eMButton_Right);
+			}
+
+			if(	mpInput->BecameTriggerd("LeftClick") || 
+				(mpInit->mbHasHaptics && mpInput->BecameTriggerd("MouseClick")) ||
+				mbPadUiConfirmPressed)
+			{
+				mpInit->mpMainMenu->OnMouseDown(eMButton_Left);
+				mpInput->BecameTriggerd("Interact");
+			}
+			if(mpInput->WasTriggerd("LeftClick") || mbPadUiConfirmReleased)
+			{
+				mpInit->mpMainMenu->OnMouseUp(eMButton_Left);
+			}
+			if(mpInput->DoubleTriggerd("LeftClick",0.15f) || mbPadUiConfirmDoubleClick)
+			{
+				mpInit->mpMainMenu->OnMouseDoubleClick(eMButton_Left);
+			}
 		}
 
-		if(	mpInput->BecameTriggerd("RightClick") ||
-			(mpInit->mbHasHaptics && mpInput->BecameTriggerd("MouseClickRight")) )
-		{
-			mpInit->mpMainMenu->OnMouseDown(eMButton_Right);
-			mpInput->BecameTriggerd("Examine");
-		}
-		if(mpInput->WasTriggerd("RightClick"))
-		{
-			mpInit->mpMainMenu->OnMouseUp(eMButton_Right);
-		}
-		if(mpInput->DoubleTriggerd("RightClick",0.15f))
-		{
-			mpInit->mpMainMenu->OnMouseDoubleClick(eMButton_Right);
-		}
-
-		if(	mpInput->BecameTriggerd("LeftClick") || 
-			(mpInit->mbHasHaptics && mpInput->BecameTriggerd("MouseClick")) )
-		{
-			mpInit->mpMainMenu->OnMouseDown(eMButton_Left);
-			mpInput->BecameTriggerd("Interact");
-		}
-		if(mpInput->WasTriggerd("LeftClick"))
-		{
-			mpInit->mpMainMenu->OnMouseUp(eMButton_Left);
-		}
-		if(mpInput->DoubleTriggerd("LeftClick",0.15f))
-		{
-			mpInit->mpMainMenu->OnMouseDoubleClick(eMButton_Left);
-		}
-
+		cVector2f vPadCursor = GetGamepadCursorDelta(afTimeStep);
 		if(mpInit->mbHasHaptics)
 		{
 			mpInit->mpMainMenu->AddMousePos(mpLowLevelHaptic->GetRelativeVirtualMousePos() * mfMouseSensitivity);
 
 			cVector2f vRel = mpInput->GetMouse()->GetRelPosition();
-			mpInit->mpMainMenu->AddMousePos(vRel * mfMouseSensitivity);
+			mpInit->mpMainMenu->AddMousePos(vRel * mfMouseSensitivity + vPadCursor);
 		}
 		else
 		{
-			/// Mouse Movement
+			// HPL1 menus use their own virtual 800x600 cursor. Keep this cursor
+			// delta-driven, as in the original SDL backend: SDL3 absolute positions
+			// can be reported in a different coordinate space at 1080p/high-DPI and
+			// can become stale when ESC switches relative mouse mode.
 			cVector2f vRel = mpInput->GetMouse()->GetRelPosition();
-			mpInit->mpMainMenu->AddMousePos(vRel * mfMouseSensitivity);
+			mpInit->mpMainMenu->AddMousePos(vRel * mfMouseSensitivity + vPadCursor);
 		}
 		
 	}
@@ -341,7 +448,7 @@ void cButtonHandler::Update(float afTimeStep)
 	///////////////////////////////////
 	else if(mState == eButtonHandlerState_Intro)
 	{
-		if(mpInput->BecameTriggerd("Escape"))
+		if(mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed || mbPadUiConfirmPressed)
 		{
 			mpInit->mpIntroStory->Exit();
 		}
@@ -380,44 +487,45 @@ void cButtonHandler::Update(float afTimeStep)
 		// Death menu ////////////////////
 		if(mpInit->mpDeathMenu->IsActive())
 		{
-			if(mpInput->BecameTriggerd("Escape"))
+			if(mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed)
 			{
 				mpInit->mpGame->GetUpdater()->Reset();
 				mpInit->mpMainMenu->SetActive(true);
 			}
 
-			if(mpInput->BecameTriggerd("RightClick"))
+			if(mpInput->BecameTriggerd("RightClick") || mbPadUiSecondaryPressed)
 			{
 				mpInit->mpDeathMenu->OnMouseDown(eMButton_Right);
 				mpInput->BecameTriggerd("Examine");
 			}
 
-			if(mpInput->BecameTriggerd("LeftClick"))
+			if(mpInput->BecameTriggerd("LeftClick") || mbPadUiConfirmPressed)
 			{
 				mpInit->mpDeathMenu->OnMouseDown(eMButton_Left);
 				mpInput->BecameTriggerd("Interact");
 			}
-			if(mpInput->WasTriggerd("LeftClick"))
+			if(mpInput->WasTriggerd("LeftClick") || mbPadUiConfirmReleased)
 			{
 				mpInit->mpDeathMenu->OnMouseUp(eMButton_Left);
 			}
 
+			cVector2f vPadCursor = GetGamepadCursorDelta(afTimeStep);
 			if(mpInit->mbHasHaptics)
 			{
-				mpInit->mpDeathMenu->AddMousePos(mpLowLevelHaptic->GetRelativeVirtualMousePos() * mfMouseSensitivity);
+				mpInit->mpDeathMenu->AddMousePos(mpLowLevelHaptic->GetRelativeVirtualMousePos() * mfMouseSensitivity + vPadCursor);
 			}
 			else
 			{
 				/// Mouse Movement
 				cVector2f vRel = mpInput->GetMouse()->GetRelPosition();
-				mpInit->mpDeathMenu->AddMousePos(vRel * mfMouseSensitivity);
+				mpInit->mpDeathMenu->AddMousePos(vRel * mfMouseSensitivity + vPadCursor);
 			}
 		}
 		///////////////////////////////////////
 		// Death ////////////////////
 		else if(mpPlayer->IsDead())
 		{
-			if(mpInput->BecameTriggerd("Escape"))
+			if(mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed || mbPadUiConfirmPressed)
 			{
 				mpInit->mpMainMenu->SetActive(true);
 			}
@@ -426,46 +534,47 @@ void cButtonHandler::Update(float afTimeStep)
 		// Numerical panel ////////////////////
 		else if(mpInit->mpNumericalPanel->IsActive())
 		{
-			if(mpInput->BecameTriggerd("Inventory") || mpInput->BecameTriggerd("Escape"))
+			if(mpInput->BecameTriggerd("Inventory") || mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed)
 			{
 				mpInit->mpNumericalPanel->OnExit();
 			}
-			if(mpInput->BecameTriggerd("RightClick"))
+			if(mpInput->BecameTriggerd("RightClick") || mbPadUiSecondaryPressed)
 			{
 				mpInit->mpNumericalPanel->OnExit();
 			}
 
-			if(mpInput->BecameTriggerd("LeftClick"))
+			if(mpInput->BecameTriggerd("LeftClick") || mbPadUiConfirmPressed)
 			{
 				mpInit->mpNumericalPanel->OnMouseDown(eMButton_Left);
 				mpInput->BecameTriggerd("Interact");
 			}
-			if(mpInput->WasTriggerd("LeftClick"))
+			if(mpInput->WasTriggerd("LeftClick") || mbPadUiConfirmReleased)
 			{
 				mpInit->mpNumericalPanel->OnMouseUp(eMButton_Left);
 			}
 
+			cVector2f vPadCursor = GetGamepadCursorDelta(afTimeStep);
 			if(mpInit->mbHasHaptics)
 			{
-				mpInit->mpNumericalPanel->AddMousePos(mpLowLevelHaptic->GetRelativeVirtualMousePos() * mfMouseSensitivity);
+				mpInit->mpNumericalPanel->AddMousePos(mpLowLevelHaptic->GetRelativeVirtualMousePos() * mfMouseSensitivity + vPadCursor);
 			}
 			else
 			{
 				/// Mouse Movement
 				cVector2f vRel = mpInput->GetMouse()->GetRelPosition();
-				mpInit->mpNumericalPanel->AddMousePos(vRel * mfMouseSensitivity);
+				mpInit->mpNumericalPanel->AddMousePos(vRel * mfMouseSensitivity + vPadCursor);
 			}
 		}
 		///////////////////////////////////////
 		// Notebook ////////////////////
 		else if(mpInit->mpNotebook->IsActive())
 		{
-			if(mpInput->BecameTriggerd("Inventory") || mpInput->BecameTriggerd("Escape"))
+			if(mpInput->BecameTriggerd("Inventory") || mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed)
 			{
 				mpInit->mpNotebook->OnExit();
 			}
 			
-			if(mpInput->BecameTriggerd("LeftClick"))
+			if(mpInput->BecameTriggerd("LeftClick") || mbPadUiConfirmPressed)
 			{
 				mpInit->mpNotebook->OnMouseDown(eMButton_Left);
 
@@ -490,15 +599,16 @@ void cButtonHandler::Update(float afTimeStep)
 				}
 			}
 			
+			cVector2f vPadCursor = GetGamepadCursorDelta(afTimeStep);
 			if(mpInit->mbHasHaptics)
 			{
-				mpInit->mpNotebook->AddMousePos(mpLowLevelHaptic->GetRelativeVirtualMousePos() * mfMouseSensitivity);
+				mpInit->mpNotebook->AddMousePos(mpLowLevelHaptic->GetRelativeVirtualMousePos() * mfMouseSensitivity + vPadCursor);
 			}
 			else
 			{
 				/// Mouse Movement
 				cVector2f vRel = mpInput->GetMouse()->GetRelPosition();
-				mpInit->mpNotebook->AddMousePos(vRel * mfMouseSensitivity);
+				mpInit->mpNotebook->AddMousePos(vRel * mfMouseSensitivity + vPadCursor);
 			}
 		}
 		///////////////////////////////////////
@@ -507,35 +617,35 @@ void cButtonHandler::Update(float afTimeStep)
 		{
 			////////////////////////////
 			//Normal Input
-			if(mpInput->BecameTriggerd("Inventory") || mpInput->BecameTriggerd("Escape"))
+			if(mpInput->BecameTriggerd("Inventory") || mpInput->BecameTriggerd("Escape") || mbPadUiBackPressed)
 			{
 				mpInit->mpInventory->OnInventoryDown();
 			}
 			
-			if(mpInput->BecameTriggerd("LeftClick"))
+			if(mpInput->BecameTriggerd("LeftClick") || mbPadUiConfirmPressed)
 			{
 				mpInit->mpInventory->OnMouseDown(eMButton_Left);
 
 				mpInput->BecameTriggerd("Interact");
 			}
 			
-			if(mpInput->DoubleTriggerd("LeftClick",0.2f))
+			if(mpInput->DoubleTriggerd("LeftClick",0.2f) || mbPadUiConfirmDoubleClick)
 			{
 				mpInit->mpInventory->OnDoubleClick(eMButton_Left);
 			}
-			if(mpInput->WasTriggerd("LeftClick"))
+			if(mpInput->WasTriggerd("LeftClick") || mbPadUiConfirmReleased)
 			{
 				mpInit->mpInventory->OnMouseUp(eMButton_Left);
 			}
 
 				
-			if(mpInput->BecameTriggerd("RightClick"))
+			if(mpInput->BecameTriggerd("RightClick") || mbPadUiSecondaryPressed)
 			{
 				mpInit->mpInventory->OnMouseDown(eMButton_Right);
 				
 				mpInput->BecameTriggerd("Examine");
 			}
-			if(mpInput->WasTriggerd("RightClick"))
+			if(mpInput->WasTriggerd("RightClick") || mbPadUiSecondaryReleased)
 			{
 				mpInit->mpInventory->OnMouseUp(eMButton_Right);
 			}
@@ -552,16 +662,17 @@ void cButtonHandler::Update(float afTimeStep)
 			if(mpInput->BecameTriggerd("Eight")) mpInit->mpInventory->OnShortcutDown(7);
 			if(mpInput->BecameTriggerd("Nine")) mpInit->mpInventory->OnShortcutDown(8);
 			
+			cVector2f vPadCursor = GetGamepadCursorDelta(afTimeStep);
 			if(mpInit->mbHasHaptics)
 			{
 				cVector2f vRel = mpLowLevelHaptic->GetRelativeVirtualMousePos();
-				mpInit->mpInventory->AddMousePos(vRel * mfMouseSensitivity);
+				mpInit->mpInventory->AddMousePos(vRel * mfMouseSensitivity + vPadCursor);
 			}
 			else
 			{
 				/// Mouse Movement
 				cVector2f vRel = mpInput->GetMouse()->GetRelPosition();
-				mpInit->mpInventory->AddMousePos(vRel * mfMouseSensitivity);
+				mpInit->mpInventory->AddMousePos(vRel * mfMouseSensitivity + vPadCursor);
 			}
 		}
 		else 
@@ -602,14 +713,30 @@ void cButtonHandler::Update(float afTimeStep)
 						mpPlayer->StartInventory();
 					}
 
+					// When holding a grabbed object, D-Pad Up/Down adjusts grab distance via
+					// WheelUp/WheelDown; suppress Notebook/PersonalNotes only if that action
+					// shares the same gamepad trigger during Grab state.
+					bool bInGrabState = (mpPlayer->GetState() == ePlayerState_Grab);
 					if(mpInput->BecameTriggerd("NoteBook"))
 					{
-						mpInit->mpNotebook->SetActive(true);
+						iAction *pNbSec = mpInput->GetSecondaryAction("NoteBook");
+						iAction *pWuSec = mpInput->GetSecondaryAction("WheelUp");
+						bool bSharedWithWheel = bInGrabState && pNbSec && pWuSec &&
+							pNbSec->IsTriggerd() && pNbSec->GetInputName() == pWuSec->GetInputName();
+						if(!bSharedWithWheel)
+							mpInit->mpNotebook->SetActive(true);
 					}
 					if(mpInput->BecameTriggerd("PersonalNotes"))
 					{
-						mpInit->mpNotebook->SetActive(true);
-						mpInit->mpNotebook->GetStateMachine()->ChangeState(eNotebookState_TaskList);
+						iAction *pPnSec = mpInput->GetSecondaryAction("PersonalNotes");
+						iAction *pWdSec = mpInput->GetSecondaryAction("WheelDown");
+						bool bSharedWithWheel = bInGrabState && pPnSec && pWdSec &&
+							pPnSec->IsTriggerd() && pPnSec->GetInputName() == pWdSec->GetInputName();
+						if(!bSharedWithWheel)
+						{
+							mpInit->mpNotebook->SetActive(true);
+							mpInit->mpNotebook->GetStateMachine()->ChangeState(eNotebookState_TaskList);
+						}
 					}
 	                
 					if(mpInput->BecameTriggerd("Flashlight"))
@@ -624,32 +751,27 @@ void cButtonHandler::Update(float afTimeStep)
 
 					///////////////////////////////////////
 					// Player Movement ////////////////////
+					iGamepad *pGamepad = mpInput->GetGamepad();
+					float fPadMoveX = (pGamepad && pGamepad->IsConnected()) ? pGamepad->GetAxisValue(eGamepadAxis_LeftX) : 0.0f;
+					float fPadMoveY = (pGamepad && pGamepad->IsConnected()) ? -pGamepad->GetAxisValue(eGamepadAxis_LeftY) : 0.0f;
+
+					float fMoveForward = 0.0f;
 					if(mpInput->IsTriggerd("Forward"))
-					{
-						mpPlayer->MoveForwards(1,afTimeStep);
-					}
+						fMoveForward = 1.0f;
 					else if(mpInput->IsTriggerd("Backward"))
-					{
-						mpPlayer->MoveForwards(-1,afTimeStep);
-					}
-					else
-					{
-						mpPlayer->MoveForwards(0,afTimeStep);
-					}
+						fMoveForward = -1.0f;
+					else if(fPadMoveY != 0.0f)
+						fMoveForward = fPadMoveY;
+					mpPlayer->MoveForwards(fMoveForward, afTimeStep);
 
-
+					float fMoveSideways = 0.0f;
 					if(mpInput->IsTriggerd("Left"))
-					{
-						mpPlayer->MoveSideways(-1,afTimeStep);
-					}
+						fMoveSideways = -1.0f;
 					else if(mpInput->IsTriggerd("Right"))
-					{
-						mpPlayer->MoveSideways(1,afTimeStep);
-					}
-					else
-					{
-						mpPlayer->MoveSideways(0,afTimeStep);
-					}
+						fMoveSideways = 1.0f;
+					else if(fPadMoveX != 0.0f)
+						fMoveSideways = fPadMoveX;
+					mpPlayer->MoveSideways(fMoveSideways, afTimeStep);
 
 					if(mpInput->IsTriggerd("LeanLeft"))
 					{
@@ -670,13 +792,47 @@ void cButtonHandler::Update(float afTimeStep)
 						mpPlayer->SetJumpButtonDown(true);
 					}
 					
+					// Support both classic hold-to-run and ergonomic console L3 click-to-sprint:
+					// when Run is triggered by L3 (LeftStick click) while moving, latch sprint
+					// on until the player stops moving or clicks L3 again.
+					iAction *pRunSec = mpInput->GetSecondaryAction("Run");
+					bool bRunSecIsL3 = (pRunSec != NULL && pRunSec->GetInputType() == "GamepadButton" &&
+						static_cast<cActionGamepadButton*>(pRunSec)->GetButton() == eGamepadButton_LeftStick);
+					bool bStickMoving = (fPadMoveX * fPadMoveX + fPadMoveY * fPadMoveY) > 0.04f;
+
 					if(mpInput->BecameTriggerd("Run"))
 					{
-						mpPlayer->StartRun();
+						if(bRunSecIsL3 && pRunSec->IsTriggerd())
+						{
+							if(mbGamepadSprintLatched)
+							{
+								mbGamepadSprintLatched = false;
+								mpPlayer->StopRun();
+							}
+							else
+							{
+								mbGamepadSprintLatched = bStickMoving;
+								mpPlayer->StartRun();
+							}
+						}
+						else
+						{
+							mbGamepadSprintLatched = false;
+							mpPlayer->StartRun();
+						}
 					}
 					if(mpInput->WasTriggerd("Run"))
 					{
-						mpPlayer->StopRun();	
+						if(!mbGamepadSprintLatched)
+						{
+							mpPlayer->StopRun();
+						}
+					}
+					if(mbGamepadSprintLatched && !bStickMoving)
+					{
+						mbGamepadSprintLatched = false;
+						if(!mpInput->IsTriggerd("Run"))
+							mpPlayer->StopRun();
 					}
 
 					if(mpInput->BecameTriggerd("Crouch"))
@@ -704,14 +860,46 @@ void cButtonHandler::Update(float afTimeStep)
 						}
 					}
 					
-					//Get the mouse pos and convert it to 0 - 1
+					//Get the mouse pos and convert it to 0 - 1, then blend in analog gamepad look.
 					if(mpInit->mbHasHaptics==false)
 					{
 						cVector2f vRel = mpInput->GetMouse()->GetRelPosition();
 						vRel /= mpLowLevelGraphics->GetVirtualSize();
 
-						mpPlayer->AddYaw(vRel.x * mfMouseSensitivity);
-						mpPlayer->AddPitch(vRel.y * mfMouseSensitivity);
+						float fYawDelta = vRel.x * mfMouseSensitivity;
+						float fPitchDelta = vRel.y * mfMouseSensitivity;
+
+						if(pGamepad && pGamepad->IsConnected())
+						{
+							float fLookX = ApplyStickCurve(pGamepad->GetAxisValue(eGamepadAxis_RightX));
+							float fLookY = ApplyStickCurve(pGamepad->GetAxisValue(eGamepadAxis_RightY));
+							if(fLookX != 0.0f || fLookY != 0.0f)
+							{
+								const float kGamepadLookSpeed = 0.65f;
+								float fPadYaw = fLookX * afTimeStep * mfGamepadSensitivity * kGamepadLookSpeed;
+								float fPadPitch = fLookY * afTimeStep * mfGamepadSensitivity * kGamepadLookSpeed;
+
+								// cPlayer::AddPitch applies mbInvertMouseY in camera-look states.
+								// Flip gamepad pitch when mbInvertGamepadY differs from mbInvertMouseY
+								// so gamepad Y-inversion works independently without inverting physics
+								// dragging or InteractMode crosshair movement.
+								ePlayerState curState = mpPlayer->GetState();
+								bool bCameraPitchInverted =
+									(curState != ePlayerState_Move &&
+									 curState != ePlayerState_Grab &&
+									 curState != ePlayerState_Push &&
+									 ((curState != ePlayerState_InteractMode && curState != ePlayerState_UseItem) ||
+									  mpInput->IsTriggerd("LookMode")));
+								if(bCameraPitchInverted && (mbInvertGamepadY != mbInvertMouseY))
+									fPadPitch = -fPadPitch;
+
+								fYawDelta += fPadYaw;
+								fPitchDelta += fPadPitch;
+							}
+						}
+
+						mpPlayer->AddYaw(fYawDelta);
+						mpPlayer->AddPitch(fPitchDelta);
 					}
 				}
 
@@ -777,6 +965,10 @@ void cButtonHandler::OnExit()
 	mpInit->mpConfig->SetBool("Controls","InvertMouseY",mbInvertMouseY);
 	mpInit->mpConfig->SetBool("Controls","ToggleCrouch",mbToggleCrouch);
 
+	mpInit->mpConfig->SetFloat("Controls","GamepadSensitivity",mfGamepadSensitivity);
+	mpInit->mpConfig->SetFloat("Controls","GamepadDeadzone",mfGamepadDeadzone);
+	mpInit->mpConfig->SetBool("Controls","InvertGamepadY",mbInvertGamepadY);
+
 	// SAVE KEYS
 	Log("  Saving keys\n");
 	for(int i=0; i< mlNumOfActions; ++i)
@@ -791,6 +983,35 @@ void cButtonHandler::OnExit()
 		
 		mpInit->mpConfig->SetString("Keys",gvDefaultActions[i].msName+"_Type",sType);
 		mpInit->mpConfig->SetString("Keys",gvDefaultActions[i].msName+"_Val",sVal);
+	}
+
+	// SAVE GAMEPAD KEYS
+	Log("  Saving gamepad keys\n");
+	cButtonHandlerAction *pGPAction = &gvDefaultGamepadActions[0];
+	while(pGPAction->msName != "")
+	{
+		if(pGPAction->mbConfig)
+		{
+			iAction *pAction = mpInput->GetSecondaryAction(pGPAction->msName);
+			tString sType = "None", sVal = "-1";
+			if(pAction)
+			{
+				TypeAndValFromAction(pAction, &sType, &sVal);
+			}
+			mpInit->mpConfig->SetString("GamepadKeys", pGPAction->msName+"_Type", sType);
+			mpInit->mpConfig->SetString("GamepadKeys", pGPAction->msName+"_Val", sVal);
+		}
+		++pGPAction;
+	}
+}
+
+//-----------------------------------------------------------------------
+
+void cButtonHandler::ApplyGamepadSettings()
+{
+	if(mpInput && mpInput->GetGamepad())
+	{
+		mpInput->GetGamepad()->SetAxisDeadzone(mfGamepadDeadzone);
 	}
 }
 
@@ -824,6 +1045,29 @@ void cButtonHandler::SetDefaultKeys()
 
 //-----------------------------------------------------------------------
 
+void cButtonHandler::SetDefaultGamepadKeys()
+{
+	cButtonHandlerAction *pGPAction = &gvDefaultGamepadActions[0];
+	while(pGPAction->msName != "")
+	{
+		tString sName = pGPAction->msName;
+		mpInput->DestroySecondaryAction(sName);
+
+		if(pGPAction->msType != "" && pGPAction->msType != "None")
+		{
+			iAction *pAction = ActionFromTypeAndVal(sName, pGPAction->msType, cString::ToString(pGPAction->mlVal));
+			if(pAction)
+			{
+				mpInput->AddSecondaryAction(pAction);
+			}
+		}
+
+		++pGPAction;
+	}
+}
+
+//-----------------------------------------------------------------------
+
 tString cButtonHandler::GetActionName(const tString &asInputName,const tString &asSkipAction)
 {
 	cButtonHandlerAction *pBHAction = &gvDefaultActions[0];
@@ -848,9 +1092,110 @@ tString cButtonHandler::GetActionName(const tString &asInputName,const tString &
 
 //-----------------------------------------------------------------------
 
+tString cButtonHandler::GetGamepadActionName(const tString &asInputName,const tString &asSkipAction)
+{
+	cButtonHandlerAction *pGPAction = &gvDefaultGamepadActions[0];
+	while(pGPAction->msName != "")
+	{
+		tString sName = pGPAction->msName;
+		if(pGPAction->mbConfig)
+		{
+			iAction *pAction = mpInput->GetSecondaryAction(sName);
+			if(asSkipAction != sName && pAction && pAction->GetInputName() == asInputName)
+				return sName;
+		}
+		if(sName == gsLastPlayerAction) return "";
+		++pGPAction;
+	}
+	return "";
+}
+
+//-----------------------------------------------------------------------
+
 //////////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
 //////////////////////////////////////////////////////////////////////////
+
+//-----------------------------------------------------------------------
+
+void cButtonHandler::UpdateGamepadUiState(float afTimeStep)
+{
+	iGamepad *pGamepad = mpInput ? mpInput->GetGamepad() : NULL;
+	bool bConnected = (pGamepad != NULL && pGamepad->IsConnected());
+
+	bool bConfirmNow = bConnected &&
+		(pGamepad->ButtonIsDown(eGamepadButton_A) || pGamepad->ButtonIsDown(eGamepadButton_RightTrigger));
+	bool bSecondaryNow = bConnected &&
+		(pGamepad->ButtonIsDown(eGamepadButton_X) || pGamepad->ButtonIsDown(eGamepadButton_LeftTrigger));
+	bool bBackNow = bConnected && pGamepad->ButtonIsDown(eGamepadButton_B);
+
+	mbPadUiConfirmPressed  = (!mbPadUiConfirmDown && bConfirmNow);
+	mbPadUiConfirmReleased = (mbPadUiConfirmDown && !bConfirmNow);
+	mbPadUiConfirmDown     = bConfirmNow;
+
+	mbPadUiConfirmDoubleClick = false;
+	if(mfPadUiConfirmDoubleTimer >= 0.0f)
+	{
+		mfPadUiConfirmDoubleTimer += afTimeStep;
+		if(mfPadUiConfirmDoubleTimer > 0.25f)
+			mfPadUiConfirmDoubleTimer = -1.0f;
+	}
+	if(mbPadUiConfirmPressed)
+	{
+		if(mfPadUiConfirmDoubleTimer >= 0.0f && mfPadUiConfirmDoubleTimer <= 0.25f)
+		{
+			mbPadUiConfirmDoubleClick = true;
+			mfPadUiConfirmDoubleTimer = -1.0f;
+		}
+		else
+		{
+			mfPadUiConfirmDoubleTimer = 0.0f;
+		}
+	}
+
+	mbPadUiSecondaryPressed  = (!mbPadUiSecondaryDown && bSecondaryNow);
+	mbPadUiSecondaryReleased = (mbPadUiSecondaryDown && !bSecondaryNow);
+	mbPadUiSecondaryDown     = bSecondaryNow;
+
+	mbPadUiBackPressed = (!mbPadUiBackDown && bBackNow);
+	mbPadUiBackDown    = bBackNow;
+}
+
+//-----------------------------------------------------------------------
+
+cVector2f cButtonHandler::GetGamepadCursorDelta(float afTimeStep)
+{
+	iGamepad *pGamepad = mpInput ? mpInput->GetGamepad() : NULL;
+	if(pGamepad == NULL || !pGamepad->IsConnected())
+		return cVector2f(0.0f, 0.0f);
+
+	float fX = pGamepad->GetAxisValue(eGamepadAxis_LeftX);
+	float fY = pGamepad->GetAxisValue(eGamepadAxis_LeftY);
+
+	// Allow either thumbstick to steer UI cursors (menus, inventory, notebook, keypad).
+	float fRX = pGamepad->GetAxisValue(eGamepadAxis_RightX);
+	float fRY = pGamepad->GetAxisValue(eGamepadAxis_RightY);
+	if((fRX * fRX + fRY * fRY) > (fX * fX + fY * fY))
+	{
+		fX = fRX;
+		fY = fRY;
+	}
+
+	// Also allow D-Pad to move the virtual cursor cleanly.
+	if(fX == 0.0f && fY == 0.0f)
+	{
+		if(pGamepad->ButtonIsDown(eGamepadButton_DPadLeft))  fX -= 0.75f;
+		if(pGamepad->ButtonIsDown(eGamepadButton_DPadRight)) fX += 0.75f;
+		if(pGamepad->ButtonIsDown(eGamepadButton_DPadUp))    fY -= 0.75f;
+		if(pGamepad->ButtonIsDown(eGamepadButton_DPadDown))  fY += 0.75f;
+	}
+
+	if(fX == 0.0f && fY == 0.0f)
+		return cVector2f(0.0f, 0.0f);
+
+	const float kVirtualCursorSpeed = 520.0f;
+	return cVector2f(ApplyStickCurve(fX), ApplyStickCurve(fY)) * (kVirtualCursorSpeed * afTimeStep);
+}
 
 //-----------------------------------------------------------------------
 
@@ -874,6 +1219,14 @@ iAction* cButtonHandler::ActionFromTypeAndVal(const tString& asName,const tStrin
 		else
 		{
 			return hplNew( cActionMouseButton, (asName,mpInit->mpGame->GetInput(),(eMButton)cString::ToInt(asVal.c_str(),0)) );
+		}
+	}
+	else if(asType == "GamepadButton")
+	{
+		int lButton = cString::ToInt(asVal.c_str(), -1);
+		if(lButton >= 0 && lButton < eGamepadButton_LastEnum)
+		{
+			return hplNew( cActionGamepadButton, (asName, mpInit->mpGame->GetInput(), (eGamepadButton)lButton) );
 		}
 	}
 
@@ -908,6 +1261,11 @@ void cButtonHandler::TypeAndValFromAction(iAction *apAction, tString *apType, tS
 				cActionMouseButton *pMouseAction = static_cast<cActionMouseButton*>(apAction);
 				*apVal = cString::ToString((int)pMouseAction->GetButton());
 			}
+		}
+		else if(apAction->GetInputType() == "GamepadButton")
+		{
+			cActionGamepadButton *pGamepadAction = static_cast<cActionGamepadButton*>(apAction);
+			*apVal = cString::ToString((int)pGamepadAction->GetButton());
 		}
 	}
 	else

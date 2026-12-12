@@ -16,24 +16,24 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "gui/Gui.h"
+#include "GUI/Gui.h"
 
-#include "graphics/Graphics.h"
-#include "sound/Sound.h"
+#include "Graphics/Graphics.h"
+#include "Sound/Sound.h"
 
-#include "gui/GuiSet.h"
-#include "gui/GuiSkin.h"
-#include "gui/GuiGfxElement.h"
+#include "GUI/GuiSet.h"
+#include "GUI/GuiSkin.h"
+#include "GUI/GuiGfxElement.h"
 
-#include "resources/Resources.h"
-#include "resources/TextureManager.h"
-#include "resources/ImageManager.h"
-#include "resources/ResourceImage.h"
-#include "resources/FrameBitmap.h"
-#include "resources/FileSearcher.h"
+#include "Resources/Resources.h"
+#include "Resources/TextureManager.h"
+#include "Resources/ImageManager.h"
+#include "Resources/ResourceImage.h"
+#include "Resources/FrameBitmap.h"
+#include "Resources/FileSearcher.h"
 
 
-#include "gui/GuiMaterialBasicTypes.h"
+#include "GUI/GuiMaterialBasicTypes.h"
 
 namespace hpl {
 

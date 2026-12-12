@@ -20,10 +20,10 @@
 #define HPL_MATERIAL_FALLBACK01_BASE_LIGHT_H
 
 #include <vector>
-#include "graphics/Material.h"
-#include "scene/Light3D.h"
+#include "Graphics/Material.h"
+#include "Scene/Light3D.h"
 
-#include "graphics/Material_BaseLight.h"
+#include "Graphics/Material_BaseLight.h"
 
 namespace hpl {
 

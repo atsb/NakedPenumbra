@@ -16,19 +16,19 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "physics/CharacterBody.h"
+#include "Physics/CharacterBody.h"
 
-#include "physics/CollideShape.h"
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
-#include "system/LowLevelSystem.h"
-#include "scene/Camera3D.h"
-#include "math/Math.h"
+#include "Physics/CollideShape.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
+#include "System/LowLevelSystem.h"
+#include "Scene/Camera3D.h"
+#include "Math/Math.h"
 
-#include "game/Game.h"
-#include "scene/Scene.h"
-#include "scene/World3D.h"
-#include "scene/PortalContainer.h"
+#include "Game/Game.h"
+#include "Scene/Scene.h"
+#include "Scene/World3D.h"
+#include "Scene/PortalContainer.h"
 
 namespace hpl {
 

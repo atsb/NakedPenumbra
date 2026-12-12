@@ -16,8 +16,8 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/Light2DPoint.h"
-#include "graphics/LowLevelGraphics.h"
+#include "Scene/Light2DPoint.h"
+#include "Graphics/LowLevelGraphics.h"
 
 namespace hpl {
 

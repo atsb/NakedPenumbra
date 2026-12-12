@@ -16,13 +16,13 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/PhysicsMaterialNewton.h"
+#include "Implementation/PhysicsMaterialNewton.h"
 
-#include "implementation/PhysicsWorldNewton.h"
-#include "implementation/PhysicsBodyNewton.h"
-#include "physics/SurfaceData.h"
+#include "Implementation/PhysicsWorldNewton.h"
+#include "Implementation/PhysicsBodyNewton.h"
+#include "Physics/SurfaceData.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 #include <algorithm>
 
 namespace hpl {
@@ -219,6 +219,15 @@ namespace hpl {
 		mpContactBody1 = (cPhysicsBodyNewton*) NewtonBodyGetUserData(apBody1);
 		mpContactBody2 = (cPhysicsBodyNewton*) NewtonBodyGetUserData(apBody2);
 
+		// Never assume every Newton body has a corresponding HPL body in user data.
+		if(mpContactBody1 == NULL || mpContactBody2 == NULL)
+		{
+			mpContactBody1 = NULL;
+			mpContactBody2 = NULL;
+			mlContactNum = 0;
+			return 0;
+		}
+
 		if(mpContactBody1->GetCollide()==false) return 0;
 		if(mpContactBody2->GetCollide()==false) return 0;
 
@@ -248,6 +257,10 @@ namespace hpl {
 	int cPhysicsMaterialNewton::ProcessContactCallback(const NewtonMaterial* apMaterial,
 										const NewtonContact* apContact)
 	{
+		// Begin/Process/End are bracketed by NewtonPenumbra for each body pair.
+		// Defend against unexpected callback order or missing HPL body user data.
+		if(mpContactBody1 == NULL || mpContactBody2 == NULL) return 0;
+
 		//Log(" Process contact between body '%s' and '%s'.\n",mpContactBody1->GetName().c_str(),
 		//													mpContactBody2->GetName().c_str());
 
@@ -301,7 +314,19 @@ namespace hpl {
 		//Log("--- End contact between body '%s' and '%s'.\n",mpContactBody1->GetName().c_str(),
 		//													mpContactBody2->GetName().c_str());
 
-		if(mlContactNum <= 0) return;
+		if(mlContactNum <= 0 || mpContactBody1 == NULL || mpContactBody2 == NULL)
+		{
+			// Always release callback context, including rejected/empty contact batches.
+			mpContactBody1 = NULL;
+			mpContactBody2 = NULL;
+			mlContactNum = 0;
+			mContactData.mfMaxContactTangentSpeed = 0;
+			mContactData.mfMaxContactNormalSpeed = 0;
+			mContactData.mvContactPosition = cVector3f(0,0,0);
+			mContactData.mvContactNormal = cVector3f(0,0,0);
+			mContactData.mvForce = cVector3f(0,0,0);
+			return;
+		}
 
 		iPhysicsMaterial *pMaterial1 = mpContactBody1->GetMaterial();
 		iPhysicsMaterial *pMaterial2 = mpContactBody2->GetMaterial();

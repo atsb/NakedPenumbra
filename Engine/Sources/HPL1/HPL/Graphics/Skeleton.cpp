@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Skeleton.h"
+#include "Graphics/Skeleton.h"
 
-#include "graphics/Bone.h"
-#include "system/MemoryManager.h"
-#include "system/LowLevelSystem.h"
+#include "Graphics/Bone.h"
+#include "System/MemoryManager.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

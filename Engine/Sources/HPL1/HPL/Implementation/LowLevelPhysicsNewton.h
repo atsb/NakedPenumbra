@@ -19,7 +19,7 @@
 #ifndef HPL_LOWLEVELPHYSICS_NEWTON_H
 #define HPL_LOWLEVELPHYSICS_NEWTON_H
 
-#include "physics/LowLevelPhysics.h"
+#include "Physics/LowLevelPhysics.h"
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h>
 #endif

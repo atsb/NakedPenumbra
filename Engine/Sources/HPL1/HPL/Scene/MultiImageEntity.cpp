@@ -16,13 +16,13 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/MultiImageEntity.h"
+#include "Scene/MultiImageEntity.h"
 
-#include "scene/Scene.h"
-#include "scene/World2D.h"
-#include "system/String.h"
-#include "system/LowLevelSystem.h"
-#include "scene/Node2D.h"
+#include "Scene/Scene.h"
+#include "Scene/World2D.h"
+#include "System/String.h"
+#include "System/LowLevelSystem.h"
+#include "Scene/Node2D.h"
 
 namespace hpl {
 

@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/ResourceImage.h"
-#include "resources/FrameTexture.h"
-#include "graphics/Texture.h"
+#include "Resources/ResourceImage.h"
+#include "Resources/FrameTexture.h"
+#include "Graphics/Texture.h"
 
 
 namespace hpl {

@@ -19,8 +19,8 @@
 #ifndef HPL_CAMERA2D_H
 #define HPL_CAMERA2D_H
 
-#include "math/MathTypes.h"
-#include "scene/Camera.h"
+#include "Math/MathTypes.h"
+#include "Scene/Camera.h"
 
 namespace hpl {
 

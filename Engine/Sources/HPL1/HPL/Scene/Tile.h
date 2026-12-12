@@ -20,10 +20,10 @@
 #define HPL_TILE_H
 
 #include <list>
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "scene/TileData.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Scene/TileData.h"
 
 namespace hpl {
 

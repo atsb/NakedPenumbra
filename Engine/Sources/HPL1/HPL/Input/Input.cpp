@@ -16,14 +16,16 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "input/Input.h"
-#include "system/LowLevelSystem.h"
-#include "input/Mouse.h"
-#include "input/Keyboard.h"
-#include "input/LowLevelInput.h"
-#include "input/Action.h"
-#include "input/ActionKeyboard.h"
-#include "input/ActionMouseButton.h"
+#include "Input/Input.h"
+#include "System/LowLevelSystem.h"
+#include "Input/Mouse.h"
+#include "Input/Keyboard.h"
+#include "Input/Gamepad.h"
+#include "Input/LowLevelInput.h"
+#include "Input/Action.h"
+#include "Input/ActionKeyboard.h"
+#include "Input/ActionMouseButton.h"
+#include "Input/ActionGamepadButton.h"
 
 
 namespace hpl
@@ -40,9 +42,11 @@ namespace hpl
 
 		mpKeyboard = mpLowLevelInput->CreateKeyboard();
 		mpMouse = mpLowLevelInput->CreateMouse();
+		mpGamepad = mpLowLevelInput->CreateGamepad();
 
 		mlstInputDevices.push_back(mpMouse);
 		mlstInputDevices.push_back(mpKeyboard);
+		if(mpGamepad) mlstInputDevices.push_back(mpGamepad);
 	}
 
 	//-----------------------------------------------------------------------
@@ -53,9 +57,11 @@ namespace hpl
 		Log("--------------------------------------------------------\n");
 
 		STLMapDeleteAll(m_mapActions);
+		STLMapDeleteAll(m_mapSecondaryActions);
 
 		if(mpKeyboard)hplDelete(mpKeyboard);
 		if(mpMouse)hplDelete(mpMouse);
+		if(mpGamepad)hplDelete(mpGamepad);
 
 		Log("--------------------------------------------------------\n\n");
 	}
@@ -83,6 +89,10 @@ namespace hpl
 		{
 			it->second->Update(afTimeStep);
 		}
+		for(tActionMapIt it = m_mapSecondaryActions.begin(); it!= m_mapSecondaryActions.end();++it)
+		{
+			it->second->Update(afTimeStep);
+		}
 	}
 
 	//-----------------------------------------------------------------------
@@ -96,12 +106,23 @@ namespace hpl
 
 	//-----------------------------------------------------------------------
 
+	void cInput::AddSecondaryAction(iAction *apAction)
+	{
+		if(apAction == NULL) return;
+		tString sName = apAction->GetName();
+		DestroySecondaryAction(sName);
+		m_mapSecondaryActions.insert(tActionMap::value_type(sName, apAction));
+	}
+
+	//-----------------------------------------------------------------------
+
 	bool cInput::IsTriggerd(tString asName)
 	{
 		iAction *pAction = GetAction(asName);
-		if(pAction==NULL){return false;}//Log("doesn't exist!!!");return false;}
-
-		return pAction->IsTriggerd();
+		iAction *pSecondary = GetSecondaryAction(asName);
+		if(pAction && pAction->IsTriggerd()) return true;
+		if(pSecondary && pSecondary->IsTriggerd()) return true;
+		return false;
 	}
 
 	//-----------------------------------------------------------------------
@@ -109,9 +130,10 @@ namespace hpl
 	bool cInput::WasTriggerd(tString asName)
 	{
 		iAction *pAction = GetAction(asName);
-		if(pAction==NULL)return false;
-
-		return pAction->WasTriggerd();
+		iAction *pSecondary = GetSecondaryAction(asName);
+		bool bPrimary = pAction ? pAction->WasTriggerd() : false;
+		bool bSecondary = pSecondary ? pSecondary->WasTriggerd() : false;
+		return bPrimary || bSecondary;
 	}
 
 	//-----------------------------------------------------------------------
@@ -119,9 +141,10 @@ namespace hpl
 	bool cInput::BecameTriggerd(tString asName)
 	{
 		iAction *pAction = GetAction(asName);
-		if(pAction==NULL)return false;
-
-		return pAction->BecameTriggerd();
+		iAction *pSecondary = GetSecondaryAction(asName);
+		bool bPrimary = pAction ? pAction->BecameTriggerd() : false;
+		bool bSecondary = pSecondary ? pSecondary->BecameTriggerd() : false;
+		return bPrimary || bSecondary;
 	}
 
 	//-----------------------------------------------------------------------
@@ -129,9 +152,10 @@ namespace hpl
 	bool cInput::DoubleTriggerd(tString asName, float afLimit)
 	{
 		iAction *pAction = GetAction(asName);
-		if(pAction==NULL)return false;
-
-		return pAction->DoubleTriggerd(afLimit);
+		iAction *pSecondary = GetSecondaryAction(asName);
+		bool bPrimary = pAction ? pAction->DoubleTriggerd(afLimit) : false;
+		bool bSecondary = pSecondary ? pSecondary->DoubleTriggerd(afLimit) : false;
+		return bPrimary || bSecondary;
 	}
 
 	//-----------------------------------------------------------------------
@@ -150,10 +174,27 @@ namespace hpl
 
 	//-----------------------------------------------------------------------
 
+	iGamepad* cInput::GetGamepad()
+	{
+		return mpGamepad;
+	}
+
+	//-----------------------------------------------------------------------
+
 	iAction* cInput::GetAction(tString asName)
 	{
 		tActionMapIt it = m_mapActions.find(asName);
 		if(it==m_mapActions.end())return NULL;
+
+		return it->second;
+	}
+
+	//-----------------------------------------------------------------------
+
+	iAction* cInput::GetSecondaryAction(tString asName)
+	{
+		tActionMapIt it = m_mapSecondaryActions.find(asName);
+		if(it==m_mapSecondaryActions.end())return NULL;
 
 		return it->second;
 	}
@@ -165,6 +206,15 @@ namespace hpl
 		iAction *pOldAction = GetAction(asName);
 		if(pOldAction) hplDelete(pOldAction);
 		m_mapActions.erase(asName);
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cInput::DestroySecondaryAction(tString asName)
+	{
+		iAction *pOldAction = GetSecondaryAction(asName);
+		if(pOldAction) hplDelete(pOldAction);
+		m_mapSecondaryActions.erase(asName);
 	}
 
 	//-----------------------------------------------------------------------
@@ -183,6 +233,16 @@ namespace hpl
 		for(int i=0; i< eMButton_LastEnum; ++i)
 		{
 			if(mpMouse->ButtonIsDown((eMButton)i)) return true;
+		}
+
+		//////////////////////
+		//Gamepad
+		if(mpGamepad && mpGamepad->IsConnected())
+		{
+			for(int i=0; i< eGamepadButton_LastEnum; ++i)
+			{
+				if(mpGamepad->ButtonIsDown((eGamepadButton)i)) return true;
+			}
 		}
 
 		return false;
@@ -219,6 +279,20 @@ namespace hpl
 			}
 		}
 
+		//////////////////////
+		//Gamepad
+		if(pAction==NULL && mpGamepad && mpGamepad->IsConnected())
+		{
+			for(int i=0; i< eGamepadButton_LastEnum; ++i)
+			{
+				if(mpGamepad->ButtonIsDown((eGamepadButton)i))
+				{
+					pAction = hplNew( cActionGamepadButton, (asName,this,(eGamepadButton)i));
+					break;
+				}
+			}
+		}
+
 		if(pAction)
 		{
 			iAction *pOldAction = GetAction(asName);
@@ -227,6 +301,30 @@ namespace hpl
 			m_mapActions.erase(asName);
 
 			AddAction(pAction);
+		}
+
+		return pAction;
+	}
+
+	//-----------------------------------------------------------------------
+
+	iAction* cInput::GamepadInputToSecondaryAction(const tString &asName)
+	{
+		if(mpGamepad == NULL || mpGamepad->IsConnected() == false) return NULL;
+
+		iAction *pAction = NULL;
+		for(int i = 0; i < eGamepadButton_LastEnum; ++i)
+		{
+			if(mpGamepad->ButtonIsDown((eGamepadButton)i))
+			{
+				pAction = hplNew( cActionGamepadButton, (asName, this, (eGamepadButton)i));
+				break;
+			}
+		}
+
+		if(pAction)
+		{
+			AddSecondaryAction(pAction);
 		}
 
 		return pAction;

@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "ai/AI.h"
+#include "AI/AI.h"
 
-#include "ai/AINodeGenerator.h"
-#include "system/LowLevelSystem.h"
-#include "system/MemoryManager.h"
+#include "AI/AINodeGenerator.h"
+#include "System/LowLevelSystem.h"
+#include "System/MemoryManager.h"
 
 namespace hpl {
 

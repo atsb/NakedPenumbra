@@ -19,8 +19,8 @@
 #ifndef HPL_INPUTDEVICE_H
 #define HPL_INPUTDEVICE_H
 
-#include "system/SystemTypes.h"
-#include "input/InputTypes.h"
+#include "System/SystemTypes.h"
+#include "Input/InputTypes.h"
 
 namespace hpl {
 

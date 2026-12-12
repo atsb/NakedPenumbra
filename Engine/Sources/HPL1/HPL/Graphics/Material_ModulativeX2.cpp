@@ -16,15 +16,15 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Material_ModulativeX2.h"
-#include "graphics/Renderer2D.h"
-#include "graphics/Renderer3D.h"
-#include "scene/Light.h"
-#include "scene/Camera.h"
-#include "resources/GpuProgramManager.h"
-#include "resources/TextureManager.h"
-#include "graphics/GPUProgram.h"
-#include "math/Math.h"
+#include "Graphics/Material_ModulativeX2.h"
+#include "Graphics/Renderer2D.h"
+#include "Graphics/Renderer3D.h"
+#include "Scene/Light.h"
+#include "Scene/Camera.h"
+#include "Resources/GpuProgramManager.h"
+#include "Resources/TextureManager.h"
+#include "Graphics/GPUProgram.h"
+#include "Math/Math.h"
 
 
 namespace hpl {

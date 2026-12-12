@@ -16,14 +16,14 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/PhysicsJointHingeNewton.h"
+#include "Implementation/PhysicsJointHingeNewton.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
-#include "implementation/PhysicsBodyNewton.h"
-#include "implementation/PhysicsWorldNewton.h"
+#include "Implementation/PhysicsBodyNewton.h"
+#include "Implementation/PhysicsWorldNewton.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
 namespace hpl {
 

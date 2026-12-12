@@ -23,11 +23,11 @@
 #include <list>
 #include <math.h>
 
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
-#include "scene/Light2D.h"
-#include "graphics/Material.h"
-#include "graphics/Mesh2d.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "Scene/Light2D.h"
+#include "Graphics/Material.h"
+#include "Graphics/Mesh2d.h"
 
 namespace hpl {
 

@@ -19,10 +19,10 @@
 #ifndef HPL_SDL_BITMAP2D_H
 #define HPL_SDL_BITMAP2D_H
 
-#include "graphics/Bitmap2D.h"
-#include "implementation/SDLPixelFormat.h"
+#include "Graphics/Bitmap2D.h"
+#include "Implementation/SDLPixelFormat.h"
 
-#include "SDL/SDL.h"
+#include <SDL3/SDL.h>
 
 namespace hpl {
 
@@ -53,12 +53,12 @@ namespace hpl {
 
 		//SDL Specific
 		SDL_Surface* GetSurface();
-		SDL_PixelFormat *GetPixelFmt32(){ return mpSDLPixelFmt32;}
+		SDL_PixelFormat GetPixelFmt32() const { return mSDLPixelFmt32; }
 
 		tString msType;
 	private:
 		SDL_Surface* mpSurface;
-		SDL_PixelFormat *mpSDLPixelFmt32;
+		SDL_PixelFormat mSDLPixelFmt32;
 	};
 };
 #endif // HPL_SDL_BITMAP2D_H

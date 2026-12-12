@@ -19,7 +19,7 @@
 #ifndef HPL_OCCLUSION_QUERY_OGL_H
 #define HPL_OCCLUSION_QUERY_OGL_H
 
-#include "graphics/OcclusionQuery.h"
+#include "Graphics/OcclusionQuery.h"
 
 namespace hpl {
 

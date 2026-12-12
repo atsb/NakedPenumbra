@@ -16,23 +16,23 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/Light3DSpot.h"
+#include "Scene/Light3DSpot.h"
 
-#include "implementation/tinyXML/tinyxml.h"
-#include "math/Math.h"
-#include "math/Frustum.h"
-#include "resources/TextureManager.h"
-#include "resources/Resources.h"
-#include "graphics/LowLevelGraphics.h"
-#include "graphics/Renderer3D.h"
-#include "scene/Camera3D.h"
+#include "Implementation/TinyXML/tinyxml.h"
+#include "Math/Math.h"
+#include "Math/Frustum.h"
+#include "Resources/TextureManager.h"
+#include "Resources/Resources.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Graphics/Renderer3D.h"
+#include "Scene/Camera3D.h"
 
-#include "scene/World3D.h"
-#include "scene/Scene.h"
-#include "game/Game.h"
+#include "Scene/World3D.h"
+#include "Scene/Scene.h"
+#include "Game/Game.h"
 
-#include "scene/SectorVisibility.h"
-#include "scene/PortalContainer.h"
+#include "Scene/SectorVisibility.h"
+#include "Scene/PortalContainer.h"
 
 namespace hpl {
 
@@ -109,15 +109,27 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	void cLight3DSpot::InvalidateProjection()
+	{
+		// A spotlight's projection parameters also define its culling frustum.
+		// Invalidating only the GPU projection matrix leaves mBoundingVolume based
+		// on the previous FOV/aspect/range, so valid surfaces can be culled before
+		// CollidesWithBV ever tests the updated frustum.
+		mbProjectionUpdated = true;
+		mbViewProjUpdated = true;
+		mbFrustumUpdated = true;
+		mbUpdateBoundingVolume = true;
+		// Projection changes also change the light's sector/frustum membership.
+		// Notify the portal container if the light has already been registered.
+		SetTransformUpdated(true);
+	}
+
+	//-----------------------------------------------------------------------
+
 	void cLight3DSpot::SetFarAttenuation(float afX)
 	{
 		mfFarAttenuation = afX;
-
-		UpdateBoundingVolume();
-
-		//This is so that the render container is updated.
-		SetTransformUpdated();
-		mbProjectionUpdated = true;
+		InvalidateProjection();
 	}
 	//-----------------------------------------------------------------------
 
@@ -270,8 +282,11 @@ namespace hpl {
 		}
 
 		mfAspect = cString::ToFloat(apMainElem->Attribute("Aspect"),mfAspect);
-
 		mfNearClipPlane = cString::ToFloat(apMainElem->Attribute("NearClipPlane"),mfNearClipPlane);
+
+		// These attributes are loaded from the .lnt sidecar after the Collada
+		// node has supplied its FOV/range. They change the frustum and bounds too.
+		InvalidateProjection();
 	}
 
 	//-----------------------------------------------------------------------

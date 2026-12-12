@@ -16,32 +16,33 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/Scene.h"
-#include "game/Updater.h"
-#include "system/LowLevelSystem.h"
+#include "Scene/Scene.h"
+#include "../../../PenumbraOverture/PenumbraOverture/StartupTrace.h"
+#include "Game/Updater.h"
+#include "System/LowLevelSystem.h"
 
-#include "graphics/Graphics.h"
-#include "resources/Resources.h"
-#include "physics/Collider2D.h"
-#include "sound/Sound.h"
-#include "sound/LowLevelSound.h"
-#include "sound/SoundHandler.h"
-#include "scene/Camera2D.h"
-#include "scene/Camera3D.h"
-#include "scene/World2D.h"
-#include "scene/World3D.h"
-#include "graphics/Renderer2D.h"
-#include "graphics/Renderer3D.h"
-#include "graphics/RendererPostEffects.h"
-#include "graphics/GraphicsDrawer.h"
-#include "graphics/RenderList.h"
-#include "system/Script.h"
-#include "resources/ScriptManager.h"
+#include "Graphics/Graphics.h"
+#include "Resources/Resources.h"
+#include "Physics/Collider2D.h"
+#include "Sound/Sound.h"
+#include "Sound/LowLevelSound.h"
+#include "Sound/SoundHandler.h"
+#include "Scene/Camera2D.h"
+#include "Scene/Camera3D.h"
+#include "Scene/World2D.h"
+#include "Scene/World3D.h"
+#include "Graphics/Renderer2D.h"
+#include "Graphics/Renderer3D.h"
+#include "Graphics/RendererPostEffects.h"
+#include "Graphics/GraphicsDrawer.h"
+#include "Graphics/RenderList.h"
+#include "System/Script.h"
+#include "Resources/ScriptManager.h"
 
-#include "physics/Physics.h"
+#include "Physics/Physics.h"
 
-#include "resources/FileSearcher.h"
-#include "resources/MeshLoaderHandler.h"
+#include "Resources/FileSearcher.h"
+#include "Resources/MeshLoaderHandler.h"
 
 namespace hpl {
 
@@ -390,19 +391,25 @@ namespace hpl {
 
 	cWorld3D* cScene::LoadWorld3D(const tString& asFile, bool abLoadScript, tWorldLoadFlag aFlags)
 	{
+        PenumbraStartupTrace("SCENE LoadWorld3D begin file='%s' loadScript=%d flags=%d\n", asFile.c_str(), abLoadScript ? 1 : 0, static_cast<int>(aFlags));
 		//Clear the local script
 		m_mapLocalVars.clear();
 
 		///////////////////////////////////
 		// Load the map file
 		tString asPath = mpResources->GetFileSearcher()->GetFilePath(asFile);
+        PenumbraStartupTrace("SCENE resource lookup file='%s' path='%s'\n", asFile.c_str(), asPath.c_str());
 		if(asPath == ""){
+            PenumbraStartupTrace("SCENE resource lookup failed file='%s'\n", asFile.c_str());
 			Error("World '%s' doesn't exist\n",asFile.c_str());
 			return NULL;
 		}
 
+        PenumbraStartupTrace("SCENE MeshLoaderHandler::LoadWorld begin path='%s'\n", asPath.c_str());
 		cWorld3D* pWorld = mpResources->GetMeshLoaderHandler()->LoadWorld(asPath, aFlags);
+        PenumbraStartupTrace("SCENE MeshLoaderHandler::LoadWorld returned world=%p\n", static_cast<void*>(pWorld));
 		if(pWorld==NULL){
+            PenumbraStartupTrace("SCENE mesh loader failed path='%s'\n", asPath.c_str());
 			Error("Couldn't load world from '%s'\n",asPath.c_str());
 			return NULL;
 		}
@@ -413,7 +420,9 @@ namespace hpl {
 		if(abLoadScript)
 		{
 			tString sScriptFile = cString::SetFileExt(asFile,"hps");
+            PenumbraStartupTrace("SCENE script create begin file='%s'\n", sScriptFile.c_str());
 			pScript = mpResources->GetScriptManager()->CreateScript(sScriptFile);
+            PenumbraStartupTrace("SCENE script create returned script=%p\n", static_cast<void*>(pScript));
 			if(pScript==NULL){
 				Error("Couldn't load script '%s'\n",sScriptFile.c_str());
 			}
@@ -423,7 +432,9 @@ namespace hpl {
 			}
 		}
 
+        PenumbraStartupTrace("SCENE SetWorld3D begin\n");
 		SetWorld3D(pWorld);
+        PenumbraStartupTrace("SCENE SetWorld3D returned\n");
 
 		////////////////////////////
 		//Add to loaded maps
@@ -448,6 +459,7 @@ namespace hpl {
 			}
 		}*/
 
+        PenumbraStartupTrace("SCENE LoadWorld3D complete file='%s' world=%p\n", asFile.c_str(), static_cast<void*>(pWorld));
 		return pWorld;
 	}
 

@@ -22,7 +22,7 @@
 #include <map>
 #include <list>
 
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

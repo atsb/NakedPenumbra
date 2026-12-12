@@ -19,7 +19,7 @@
 #ifndef HPL_FRAMEBASE_H
 #define HPL_FRAMEBASE_H
 
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

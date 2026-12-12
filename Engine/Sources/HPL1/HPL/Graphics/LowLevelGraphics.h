@@ -19,13 +19,13 @@
 #ifndef HPL_LOWLEVELGRAPHICS_H
 #define HPL_LOWLEVELGRAPHICS_H
 
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "graphics/Bitmap2D.h"
-#include "graphics/Texture.h"
-#include "graphics/GPUProgram.h"
-#include "graphics/VertexBuffer.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Graphics/Bitmap2D.h"
+#include "Graphics/Texture.h"
+#include "Graphics/GPUProgram.h"
+#include "Graphics/VertexBuffer.h"
 
 namespace hpl {
 

@@ -19,10 +19,10 @@
 #ifndef HPL_LOWLEVELSOUND_H
 #define HPL_LOWLEVELSOUND_H
 
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

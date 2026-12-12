@@ -19,7 +19,7 @@
 #ifndef HPL_VERTEXBUFFER_OGL_H
 #define HPL_VERTEXBUFFER_OGL_H
 
-#include "graphics/VertexBuffer.h"
+#include "Graphics/VertexBuffer.h"
 
 namespace hpl {
 

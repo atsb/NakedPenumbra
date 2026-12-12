@@ -16,18 +16,18 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/ParticleSystem3D.h"
+#include "Graphics/ParticleSystem3D.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
-#include "graphics/ParticleEmitter3D_UserData.h"
+#include "Graphics/ParticleEmitter3D_UserData.h"
 
-#include "resources/ParticleManager.h"
+#include "Resources/ParticleManager.h"
 
-#include "game/Game.h"
+#include "Game/Game.h"
 
-#include "scene/Scene.h"
-#include "scene/World3D.h"
+#include "Scene/Scene.h"
+#include "Scene/World3D.h"
 
 namespace hpl {
 

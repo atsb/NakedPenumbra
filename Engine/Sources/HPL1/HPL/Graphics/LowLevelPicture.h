@@ -19,8 +19,8 @@
 #ifndef HPL_LOWLEVEL_PICTURE_H
 #define HPL_LOWLEVEL_PICTURE_H
 
-#include "system/SystemTypes.h"
-#include "system/String.h"
+#include "System/SystemTypes.h"
+#include "System/String.h"
 
 namespace hpl {
 

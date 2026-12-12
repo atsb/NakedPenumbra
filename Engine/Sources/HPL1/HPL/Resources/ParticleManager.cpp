@@ -16,13 +16,13 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/ParticleManager.h"
+#include "Resources/ParticleManager.h"
 
-#include "system/LowLevelSystem.h"
-#include "resources/Resources.h"
-#include "resources/FileSearcher.h"
-#include "graphics/Graphics.h"
-#include "graphics/ParticleSystem3D.h"
+#include "System/LowLevelSystem.h"
+#include "Resources/Resources.h"
+#include "Resources/FileSearcher.h"
+#include "Graphics/Graphics.h"
+#include "Graphics/ParticleSystem3D.h"
 
 namespace hpl {
 

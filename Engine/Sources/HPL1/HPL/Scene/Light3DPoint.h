@@ -19,7 +19,7 @@
 #ifndef HPL_LIGHT3D_POINT_H
 #define HPL_LIGHT3D_POINT_H
 
-#include "scene/Light3D.h"
+#include "Scene/Light3D.h"
 
 namespace hpl {
 

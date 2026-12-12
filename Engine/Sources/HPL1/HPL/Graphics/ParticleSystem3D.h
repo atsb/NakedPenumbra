@@ -19,9 +19,9 @@
 #ifndef HPL_PARTICLE_SYSTEM_3D_H
 #define HPL_PARTICLE_SYSTEM_3D_H
 
-#include "scene/Entity3D.h"
-#include "graphics/RenderList.h"
-#include "resources/ResourceBase.h"
+#include "Scene/Entity3D.h"
+#include "Graphics/RenderList.h"
+#include "Resources/ResourceBase.h"
 
 namespace hpl {
 

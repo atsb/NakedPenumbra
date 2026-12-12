@@ -19,7 +19,7 @@
 #ifndef HPL_PHYSICS_MATERIAL_H
 #define HPL_PHYSICS_MATERIAL_H
 
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 
 

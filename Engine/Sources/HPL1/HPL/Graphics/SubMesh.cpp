@@ -16,17 +16,17 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/SubMesh.h"
+#include "Graphics/SubMesh.h"
 
-#include "graphics/Mesh.h"
-#include "resources/MaterialManager.h"
-#include "graphics/VertexBuffer.h"
-#include "graphics/Material.h"
-#include "graphics/Skeleton.h"
-#include "graphics/Bone.h"
-#include "math/Math.h"
+#include "Graphics/Mesh.h"
+#include "Resources/MaterialManager.h"
+#include "Graphics/VertexBuffer.h"
+#include "Graphics/Material.h"
+#include "Graphics/Skeleton.h"
+#include "Graphics/Bone.h"
+#include "Math/Math.h"
 
-#include "system/MemoryManager.h"
+#include "System/MemoryManager.h"
 
 #include <string.h>
 

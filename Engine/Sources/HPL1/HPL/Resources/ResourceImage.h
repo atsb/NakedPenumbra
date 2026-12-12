@@ -21,10 +21,10 @@
 
 #include <vector>
 
-#include "resources/ResourceBase.h"
+#include "Resources/ResourceBase.h"
 
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

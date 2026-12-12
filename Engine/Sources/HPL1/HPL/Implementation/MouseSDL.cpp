@@ -16,12 +16,13 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/MouseSDL.h"
+#include "Implementation/MouseSDL.h"
 
-#include "SDL/SDL.h"
+#include <SDL3/SDL.h>
 
-#include "graphics/LowLevelGraphics.h"
-#include "implementation/LowLevelInputSDL.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Implementation/LowLevelInputSDL.h"
+#include "Implementation/LowLevelGraphicsSDL.h"
 
 namespace hpl {
 
@@ -60,7 +61,14 @@ namespace hpl {
 
 	void cMouseSDL::Update()
 	{
-		cVector2f vScreenSize = mpLowLevelGraphics->GetScreenSize();
+		// SDL3 mouse event positions and relative deltas are in window
+		// coordinates, not OpenGL drawable pixels. The main-menu cursor is an
+		// engine-owned virtual cursor driven by relative deltas; this absolute
+		// position remains available to any UI/tool that explicitly needs it.
+		cLowLevelGraphicsSDL *pGraphicsSDL = static_cast<cLowLevelGraphicsSDL *>(mpLowLevelGraphics);
+		cVector2f vScreenSize = pGraphicsSDL->GetWindowSize();
+		if (vScreenSize.x <= 0.0f || vScreenSize.y <= 0.0f)
+			vScreenSize = mpLowLevelGraphics->GetScreenSize();
 		cVector2f vVirtualSize = mpLowLevelGraphics->GetVirtualSize();
 
 		//mvMouseRelPos = cVector2f(0,0);
@@ -74,19 +82,26 @@ namespace hpl {
 		{
 			SDL_Event *pEvent = &(*it);
 
-			if(	pEvent->type != SDL_MOUSEMOTION &&
-				pEvent->type != SDL_MOUSEBUTTONDOWN &&
-				pEvent->type != SDL_MOUSEBUTTONUP)
+			if (pEvent->type == SDL_EVENT_MOUSE_WHEEL)
+			{
+				if (pEvent->wheel.y > 0.0f) mbWheelUpMoved = true;
+				if (pEvent->wheel.y < 0.0f) mbWheelDownMoved = true;
+				continue;
+			}
+
+			if(	pEvent->type != SDL_EVENT_MOUSE_MOTION &&
+				pEvent->type != SDL_EVENT_MOUSE_BUTTON_DOWN &&
+				pEvent->type != SDL_EVENT_MOUSE_BUTTON_UP)
 			{
 				continue;
 			}
 
-			if(pEvent->type == SDL_MOUSEMOTION)
+			if(pEvent->type == SDL_EVENT_MOUSE_MOTION)
 			{
 				mvMouseAbsPos = cVector2f((float)pEvent->motion.x,(float)pEvent->motion.y);
 				mvMouseAbsPos = (mvMouseAbsPos/vScreenSize)*vVirtualSize;
 
-				Uint8 buttonState = pEvent->motion.state;
+				SDL_MouseButtonFlags buttonState = pEvent->motion.state;
 
 				//Set button here as well just to be sure
 				/*if(buttonState & SDL_BUTTON(1)) mvMButtonArray[eMButton_Left] = true;
@@ -95,23 +110,15 @@ namespace hpl {
 			}
 			else
 			{
-				bool bButtonIsDown = pEvent->type==SDL_MOUSEBUTTONDOWN;
+				bool bButtonIsDown = pEvent->type==SDL_EVENT_MOUSE_BUTTON_DOWN;
 
-				//if(pEvent->button.button == SDL_BUTTON_WHEELUP)Log(" Wheel %d!\n",bButtonIsDown);
+				//if(pEvent->button.button == SDL_BUTTON_LEFT)Log(" Wheel %d!\n",bButtonIsDown);
 
 				switch(pEvent->button.button)
 				{
 					case SDL_BUTTON_LEFT: mvMButtonArray[eMButton_Left] = bButtonIsDown;break;
 					case SDL_BUTTON_MIDDLE: mvMButtonArray[eMButton_Middle] = bButtonIsDown;break;
 					case SDL_BUTTON_RIGHT: mvMButtonArray[eMButton_Right] = bButtonIsDown;break;
-					case SDL_BUTTON_WHEELUP:
-						mvMButtonArray[eMButton_WheelUp] = bButtonIsDown;
-						if(bButtonIsDown) mbWheelUpMoved = true;
-						break;
-					case SDL_BUTTON_WHEELDOWN:
-						mvMButtonArray[eMButton_WheelDown] = bButtonIsDown;
-						if(bButtonIsDown) mbWheelDownMoved = true;
-						break;
 				}
 			}
 		}
@@ -121,11 +128,23 @@ namespace hpl {
 		if(mbWheelUpMoved)		mvMButtonArray[eMButton_WheelUp] = true;
 		else					mvMButtonArray[eMButton_WheelUp] = false;
 
-		int lX,lY;
-		SDL_GetRelativeMouseState(&lX, &lY);
+		// Poll the absolute cursor position every update. Motion events alone
+		// can leave the GUI cursor stale after a fullscreen / relative-mode
+		// transition, which was presenting as an invisible mouse boundary.
+		float mouseX = 0.0f, mouseY = 0.0f;
+		if (SDL_GetMouseFocus() == pGraphicsSDL->GetWindow() &&
+			!SDL_GetWindowRelativeMouseMode(pGraphicsSDL->GetWindow()))
+		{
+			SDL_GetMouseState(&mouseX, &mouseY);
+			if (vScreenSize.x > 0.0f && vScreenSize.y > 0.0f)
+				mvMouseAbsPos = (cVector2f(mouseX, mouseY) / vScreenSize) * vVirtualSize;
+		}
 
-		mvMouseRelPos = cVector2f((float)lX,(float)lY);
-		mvMouseRelPos = (mvMouseRelPos/vScreenSize)*vVirtualSize;
+		float lX = 0.0f, lY = 0.0f;
+		SDL_GetRelativeMouseState(&lX, &lY);
+		mvMouseRelPos = cVector2f(lX, lY);
+		if (vScreenSize.x > 0.0f && vScreenSize.y > 0.0f)
+			mvMouseRelPos = (mvMouseRelPos / vScreenSize) * vVirtualSize;
 	}
 
 	//-----------------------------------------------------------------------
@@ -192,7 +211,7 @@ namespace hpl {
 		mlstMouseCoord.clear();
 		mvMouseRelPos = cVector2f(0,0);
 
-		int lX,lY; //Just to clear the rel pos.
+		float lX=0.0f,lY=0.0f; //Just to clear the rel pos.
 
 		SDL_PumpEvents();
 		SDL_GetRelativeMouseState(&lX, &lY);

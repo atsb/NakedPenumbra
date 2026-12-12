@@ -20,8 +20,8 @@
 #define HPL_FILESEARCHER_H
 
 #include <map>
-#include "resources/ResourcesTypes.h"
-#include "system/SystemTypes.h"
+#include "Resources/ResourcesTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

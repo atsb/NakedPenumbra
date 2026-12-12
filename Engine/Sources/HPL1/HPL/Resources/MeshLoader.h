@@ -19,9 +19,9 @@
 #ifndef HPL_MESH_LOADER_H
 #define HPL_MESH_LOADER_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

@@ -19,8 +19,8 @@
 #ifndef HPL_COLLIDE_SHAPE_H
 #define HPL_COLLIDE_SHAPE_H
 
-#include "math/MathTypes.h"
-#include "math/BoundingVolume.h"
+#include "Math/MathTypes.h"
+#include "Math/BoundingVolume.h"
 
 namespace hpl {
 

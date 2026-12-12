@@ -19,7 +19,7 @@
 #ifndef HPL_MATERIAL_WATER_H
 #define HPL_MATERIAL_WATER_H
 
-#include "graphics/Material.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

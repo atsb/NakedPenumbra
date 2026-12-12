@@ -19,8 +19,8 @@
 #ifndef HPL_KEYBOARD_H
 #define HPL_KEYBOARD_H
 
-#include "input/InputTypes.h"
-#include "input/InputDevice.h"
+#include "Input/InputTypes.h"
+#include "Input/InputDevice.h"
 
 namespace hpl {
 

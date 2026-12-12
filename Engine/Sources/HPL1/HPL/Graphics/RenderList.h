@@ -21,13 +21,13 @@
 
 #include <set>
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "scene/Light3D.h"
-#include "graphics/Material.h"
-#include "graphics/OcclusionQuery.h"
-#include "graphics/VertexBuffer.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Scene/Light3D.h"
+#include "Graphics/Material.h"
+#include "Graphics/OcclusionQuery.h"
+#include "Graphics/VertexBuffer.h"
 
 namespace hpl {
 

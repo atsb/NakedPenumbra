@@ -21,10 +21,10 @@
 
 #include <list>
 #include <map>
-#include "game/Updateable.h"
-#include "system/SystemTypes.h"
-#include "physics/PhysicsMaterial.h"
-#include "haptic/HapticTypes.h"
+#include "Game/Updateable.h"
+#include "System/SystemTypes.h"
+#include "Physics/PhysicsMaterial.h"
+#include "Haptic/HapticTypes.h"
 
 namespace hpl {
 

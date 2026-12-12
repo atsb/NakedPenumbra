@@ -16,7 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/GPUProgram.h"
+#include "Graphics/GPUProgram.h"
 
 namespace hpl{
 

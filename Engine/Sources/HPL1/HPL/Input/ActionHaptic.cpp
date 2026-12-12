@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "input/ActionHaptic.h"
-#include "input/Input.h"
-#include "haptic/Haptic.h"
-#include "haptic/LowLevelHaptic.h"
+#include "Input/ActionHaptic.h"
+#include "Input/Input.h"
+#include "Haptic/Haptic.h"
+#include "Haptic/LowLevelHaptic.h"
 
 namespace hpl
 {

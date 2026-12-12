@@ -20,12 +20,12 @@
 #define HPL_TILEMAP_H
 
 #include <vector>
-#include "graphics/Graphics.h"
-#include "math/MathTypes.h"
-#include "scene/Camera2D.h"
-#include "scene/TileSet.h"
-#include "scene/TileLayer.h"
-#include "scene/TileMapIt.h"
+#include "Graphics/Graphics.h"
+#include "Math/MathTypes.h"
+#include "Scene/Camera2D.h"
+#include "Scene/TileSet.h"
+#include "Scene/TileLayer.h"
+#include "Scene/TileMapIt.h"
 
 namespace hpl {
 

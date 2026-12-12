@@ -16,28 +16,28 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/SubMeshEntity.h"
+#include "Scene/SubMeshEntity.h"
 
-#include "scene/MeshEntity.h"
+#include "Scene/MeshEntity.h"
 
-#include "resources/MaterialManager.h"
-#include "resources/MeshManager.h"
-#include "graphics/VertexBuffer.h"
-#include "graphics/Material.h"
-#include "graphics/Mesh.h"
-#include "graphics/SubMesh.h"
+#include "Resources/MaterialManager.h"
+#include "Resources/MeshManager.h"
+#include "Graphics/VertexBuffer.h"
+#include "Graphics/Material.h"
+#include "Graphics/Mesh.h"
+#include "Graphics/SubMesh.h"
 
-#include "graphics/Animation.h"
-#include "graphics/AnimationTrack.h"
-#include "graphics/Skeleton.h"
-#include "graphics/Bone.h"
+#include "Graphics/Animation.h"
+#include "Graphics/AnimationTrack.h"
+#include "Graphics/Skeleton.h"
+#include "Graphics/Bone.h"
 
-#include "scene/AnimationState.h"
-#include "scene/NodeState.h"
+#include "Scene/AnimationState.h"
+#include "Scene/NodeState.h"
 
-#include "physics/PhysicsBody.h"
+#include "Physics/PhysicsBody.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
 #include <string.h>
 

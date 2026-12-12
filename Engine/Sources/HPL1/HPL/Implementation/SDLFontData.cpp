@@ -16,11 +16,11 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/SDLFontData.h"
-#include "graphics/GraphicsDrawer.h"
-#include "system/LowLevelSystem.h"
-#include "implementation/SDLBitmap2D.h"
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/SDLFontData.h"
+#include "Graphics/GraphicsDrawer.h"
+#include "System/LowLevelSystem.h"
+#include "Implementation/SDLBitmap2D.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 namespace hpl {
 
@@ -138,7 +138,7 @@ namespace hpl {
 			srcRect.w = lW; srcRect.h = lH;
 			SDL_BlitSurface(pSourceBitmap->GetSurface(),&srcRect, pBmp->GetSurface(), NULL);
 
-			int lBmpSize = pBmp->GetSurface()->format->BytesPerPixel;
+			int lBmpSize = SDL_GetPixelFormatDetails(pBmp->GetSurface()->format)->bytes_per_pixel;
 			unsigned char* PixBuffer = (unsigned char*)pBmp->GetSurface()->pixels;
 
 			//Set proper alpha (dunno if this is needed)
@@ -179,7 +179,7 @@ namespace hpl {
 
 		TTF_Font* pFont = TTF_OpenFont(asFileName.c_str(), alSize);
 		if(pFont==NULL){
-			Error("Error when opening '%s': %s\n",asFileName.c_str(),TTF_GetError());
+			Error("Error when opening '%s': %s\n",asFileName.c_str(),SDL_GetError());
 			return false;
 		}
 
@@ -198,7 +198,7 @@ namespace hpl {
 		}
 
 		//Get the properties
-		mfHeight = (float)TTF_FontHeight(pFont);
+		mfHeight = (float)TTF_GetFontHeight(pFont);
 
 		mvSizeRatio = 1;
 
@@ -224,7 +224,7 @@ namespace hpl {
 		cVector2l vMax;
 		int lAdvance=0;
 
-		TTF_GlyphMetrics(apFont, aChar, &vMin.x, &vMax.x, &vMin.y, &vMax.y, &lAdvance);
+		TTF_GetGlyphMetrics(apFont, aChar, &vMin.x, &vMax.x, &vMin.y, &vMax.y, &lAdvance);
 
 		//Create the bitmap we want to draw upon
 		cVector2l vSize = vMax - vMin;
@@ -233,19 +233,19 @@ namespace hpl {
 		pBmp->FillRect(cRect2l(),cColor(0,1));
 
 		//create a surface with the glyph
-		SDL_Color Col;Col.r=255;Col.g=255;Col.b=255;
-		SDL_Surface* pGlyphSurface = TTF_RenderGlyph_Blended(apFont,aChar,Col);
+		SDL_Color Col = {255, 255, 255, 255};
+		SDL_Surface* pGlyphSurface = TTF_RenderGlyph_Blended(apFont,(Uint32)aChar,Col);
 
 		//Blit the surface using blending. This way it should create a nice
 		//b&w image where the font is white.
-		SDL_SetAlpha(pBmp->GetSurface(),0,0);
-		SDL_SetAlpha(pGlyphSurface,SDL_SRCALPHA,0);
-		SDL_BlitSurface(pGlyphSurface, NULL, pBmp->GetSurface(),NULL);
-		SDL_SetAlpha(pBmp->GetSurface(),0,0);
+		SDL_SetSurfaceBlendMode(pGlyphSurface, SDL_BLENDMODE_BLEND);
+		SDL_SetSurfaceBlendMode(pBmp->GetSurface(), SDL_BLENDMODE_NONE);
+		SDL_BlitSurface(pGlyphSurface, NULL, pBmp->GetSurface(), NULL);
+		SDL_SetSurfaceBlendMode(pBmp->GetSurface(), SDL_BLENDMODE_NONE);
 
 		//Set the alpha of the bitmap to the average color.
 		//So we get some alpha bledning.
-		int lBmpSize = pBmp->GetSurface()->format->BytesPerPixel;
+		int lBmpSize = SDL_GetPixelFormatDetails(pBmp->GetSurface()->format)->bytes_per_pixel;
 		unsigned char* PixBuffer = (unsigned char*)pBmp->GetSurface()->pixels;
 
 		for(unsigned int y=0;y<pBmp->GetHeight();y++)
@@ -258,13 +258,13 @@ namespace hpl {
 			}
 
 		//Create the Glyph
-		int lHeight = TTF_FontHeight(apFont);
+		int lHeight = TTF_GetFontHeight(apFont);
 		cVector2l vOffset = cVector2l(vMin.x, alFontSize - vMax.y);//(lHeight - vSize.y) - vMin.y);
 
 		cGlyph* pGlyph = CreateGlyph(pBmp,vOffset,vSize,alFontSize,lAdvance);
 
 		hplDelete(pBmp);
-		SDL_FreeSurface(pGlyphSurface);
+		SDL_DestroySurface(pGlyphSurface);
 
 		return pGlyph;
 	}

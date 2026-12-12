@@ -19,7 +19,7 @@
 #ifndef HPL_PIXELFORMAT_H
 #define HPL_PIXELFORMAT_H
 
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

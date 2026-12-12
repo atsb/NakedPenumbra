@@ -19,11 +19,11 @@
 #ifndef HPL_BILLBOARD_H
 #define HPL_BILLBOARD_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "scene/Entity3D.h"
-#include "graphics/Renderable.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Scene/Entity3D.h"
+#include "Graphics/Renderable.h"
 #include "RenderList.h"
 
 namespace hpl {
@@ -169,6 +169,9 @@ namespace hpl {
 		int mlLastRenderCount;
 
 		bool mbIsHalo;
+		// Runtime-only, bounded diagnostic flag for the boat-cabin window halo.
+		// Keep this on cBillboard (not its serialized save-data class).
+		bool mbBoatWindowHaloDiagnostic;
 		cVector3f mvHaloSourceSize;
 		bool mbHaloSourceIsParent;
 		cOcclusionQueryObject mQueryObject;

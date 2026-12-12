@@ -19,9 +19,9 @@
 #ifndef HPL_GUI_TYPES_H
 #define HPL_GUI_TYPES_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "input/InputTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Input/InputTypes.h"
 
 namespace hpl {
 

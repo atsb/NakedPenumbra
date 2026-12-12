@@ -19,9 +19,9 @@
 #ifndef HPL_RENDEROBJECT2D_H
 #define HPL_RENDEROBJECT2D_H
 
-#include "system/SystemTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "graphics/Material.h"
+#include "System/SystemTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

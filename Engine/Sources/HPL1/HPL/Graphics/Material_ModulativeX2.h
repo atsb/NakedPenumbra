@@ -19,7 +19,7 @@
 #ifndef HPL_MATERIAL_MODULATIVE_X_2_H
 #define HPL_MATERIAL_MODULATIVE_X_2_H
 
-#include "graphics/Material.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

@@ -16,8 +16,8 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/TileLayer.h"
-#include "system/LowLevelSystem.h"
+#include "Scene/TileLayer.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 

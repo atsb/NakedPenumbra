@@ -16,27 +16,27 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "physics/PhysicsJoint.h"
+#include "Physics/PhysicsJoint.h"
 
-#include "physics/CollideShape.h"
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
-#include "physics/PhysicsController.h"
-#include "system/LowLevelSystem.h"
+#include "Physics/CollideShape.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
+#include "Physics/PhysicsController.h"
+#include "System/LowLevelSystem.h"
 
-#include "sound/Sound.h"
-#include "scene/SoundEntity.h"
-#include "sound/SoundHandler.h"
-#include "sound/SoundChannel.h"
+#include "Sound/Sound.h"
+#include "Scene/SoundEntity.h"
+#include "Sound/SoundHandler.h"
+#include "Sound/SoundChannel.h"
 
-#include "scene/World3D.h"
-#include "scene/Scene.h"
+#include "Scene/World3D.h"
+#include "Scene/Scene.h"
 
-#include "game/Game.h"
+#include "Game/Game.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
-#include "game/ScriptFuncs.h"
+#include "Game/ScriptFuncs.h"
 
 namespace hpl {
 

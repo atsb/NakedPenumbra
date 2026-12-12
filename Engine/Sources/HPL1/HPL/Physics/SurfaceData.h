@@ -19,8 +19,8 @@
 #ifndef HPL_SURFACE_DATA_H
 #define HPL_SURFACE_DATA_H
 
-#include "math/MathTypes.h"
-#include "physics/PhysicsMaterial.h"
+#include "Math/MathTypes.h"
+#include "Physics/PhysicsMaterial.h"
 
 namespace hpl {
 

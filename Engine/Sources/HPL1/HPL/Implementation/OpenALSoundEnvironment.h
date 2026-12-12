@@ -19,7 +19,7 @@
 #ifndef HPL_OPENALSOUNDENVIRONMENT_H
 #define HPL_OPENALSOUNDENVIRONMENT_H
 
-#include "sound/SoundEnvironment.h"
+#include "Sound/SoundEnvironment.h"
 
 namespace hpl
 {

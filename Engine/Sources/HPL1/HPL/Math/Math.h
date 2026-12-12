@@ -19,11 +19,11 @@
 #ifndef HPL_MATH_H
 #define HPL_MATH_H
 
-#include "math/MathTypes.h"
-#include "math/BoundingVolume.h"
-#include "math/MeshTypes.h"
+#include "Math/MathTypes.h"
+#include "Math/BoundingVolume.h"
+#include "Math/MeshTypes.h"
 
-#include "graphics/Color.h"
+#include "Graphics/Color.h"
 
 namespace hpl {
 

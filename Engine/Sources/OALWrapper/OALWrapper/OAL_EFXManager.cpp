@@ -12,9 +12,7 @@
 #include "OAL_Filter.h"
 #include "OAL_Device.h"
 
-#include <SDL/SDL_thread.h>
-#include <SDL/SDL_timer.h>
-#include <SDL/SDL_version.h>
+#include <SDL3/SDL.h>
 
 int SlotUpdaterThread(void* alUnusedArg);
 
@@ -203,11 +201,7 @@ bool cOAL_EFXManager::Initialize(int alNumSlotsHint, int alNumSends, bool abUseT
 
 		mlThreadWaitTime = 1000/alSlotUpdateFreq;
         
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-		mpUpdaterThread = SDL_CreateThread ( SlotUpdaterThread, "EFX Slot Updater", NULL );
-#else
-		mpUpdaterThread = SDL_CreateThread ( SlotUpdaterThread, NULL );
-#endif
+mpUpdaterThread = SDL_CreateThread(SlotUpdaterThread, "EFX Slot updater", NULL);
 	}
 	
 	LogMsg("",eOAL_LogVerbose_Medium, eOAL_LogMsg_Info, "EFX succesfully initialized.\n" );

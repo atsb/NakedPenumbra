@@ -19,7 +19,7 @@
 #ifndef HPL_GUI_MATERIAL_BASIC_TYPES_H
 #define HPL_GUI_MATERIAL_BASIC_TYPES_H
 
-#include "gui/GuiMaterial.h"
+#include "GUI/GuiMaterial.h"
 
 namespace hpl {
 

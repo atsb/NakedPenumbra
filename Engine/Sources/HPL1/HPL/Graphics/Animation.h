@@ -19,10 +19,10 @@
 #ifndef HPL_ANIMATION_H
 #define HPL_ANIMATION_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "resources/ResourceBase.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Resources/ResourceBase.h"
 
 namespace hpl {
 

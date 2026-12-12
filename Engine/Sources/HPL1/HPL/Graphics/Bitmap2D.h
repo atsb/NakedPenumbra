@@ -19,9 +19,9 @@
 #ifndef HPL_BITMAP2D_H
 #define HPL_BITMAP2D_H
 
-#include "graphics/LowLevelPicture.h"
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
+#include "Graphics/LowLevelPicture.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
 
 namespace hpl {

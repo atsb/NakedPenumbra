@@ -28,6 +28,7 @@
 #include "PlayerHelper.h"
 #include "EffectHandler.h"
 #include "HapticGameCamera.h"
+#include "StartupTrace.h"
 
 #include "OAL_Init.h"
 
@@ -54,6 +55,9 @@ static eMainMenuState gvMenuBackStates[] = {
 		eMainMenuState_OptionsControls,//eMainMenuState_OptionsKeySetupMove,
 		eMainMenuState_OptionsControls,//eMainMenuState_OptionsKeySetupAction,
 		eMainMenuState_OptionsControls,//eMainMenuState_OptionsKeySetupMisc,
+		eMainMenuState_OptionsControls,//eMainMenuState_OptionsGamepadSetupMove,
+		eMainMenuState_OptionsControls,//eMainMenuState_OptionsGamepadSetupAction,
+		eMainMenuState_OptionsControls,//eMainMenuState_OptionsGamepadSetupMisc,
 
 		eMainMenuState_Options,//eMainMenuState_GraphicsRestart,
 
@@ -647,24 +651,32 @@ cMainMenuWidget_NewGame::cMainMenuWidget_NewGame(cInit *apInit, const cVector3f 
 
 void cMainMenuWidget_NewGame::OnMouseDown(eMButton aButton)
 {
-	mpInit->mpGraphicsHelper->DrawLoadingScreen("");
-	
-	mpInit->mpMainMenu->SetActive(false);
-	mpInit->ResetGame(true);
+    PenumbraStartupTrace("NEW_GAME click difficulty=%d showIntro=%d startMap='%s' startPos='%s'\n",
+        static_cast<int>(mDiffuculty), mpInit->mbShowIntro ? 1 : 0,
+        mpInit->msStartMap.c_str(), mpInit->msStartLink.c_str());
+    mpInit->mpGraphicsHelper->DrawLoadingScreen("");
+    PenumbraStartupTrace("NEW_GAME loading screen drawn\n");
+    mpInit->mpMainMenu->SetActive(false);
+    PenumbraStartupTrace("NEW_GAME main menu deactivated\n");
+    mpInit->ResetGame(true);
+    PenumbraStartupTrace("NEW_GAME ResetGame returned\n");
+    mpInit->mDifficulty = mDiffuculty;
 
-	mpInit->mDifficulty = mDiffuculty;
-	
-	if(mpInit->mbShowIntro)
-	{
-		mpInit->mpIntroStory->SetActive(true);
-	}
-	else
-	{
-		mpInit->mpGame->GetUpdater()->SetContainer("Default");
-		mpInit->mpGame->GetScene()->SetDrawScene(true);
-		
-		mpInit->mpMapHandler->Load(	mpInit->msStartMap,mpInit->msStartLink);
-	}
+    if (mpInit->mbShowIntro) {
+        PenumbraStartupTrace("NEW_GAME entering intro story\n");
+        mpInit->mpIntroStory->SetActive(true);
+        PenumbraStartupTrace("NEW_GAME intro story activated\n");
+    } else {
+        mpInit->mpGame->GetUpdater()->SetContainer("Default");
+        mpInit->mpGame->GetScene()->SetDrawScene(true);
+        PenumbraStartupTrace("NEW_GAME direct MapHandler::Load begin\n");
+        const bool loaded = mpInit->mpMapHandler->Load(mpInit->msStartMap, mpInit->msStartLink);
+        PenumbraStartupTrace("NEW_GAME direct MapHandler::Load returned loaded=%d\n", loaded ? 1 : 0);
+        if (!loaded) {
+            Error("New game failed to load map '%s'; returning to main menu.\n", mpInit->msStartMap.c_str());
+            mpInit->mpMainMenu->SetActive(true);
+        }
+    }
 }
 
 //-----------------------------------------------------------------------
@@ -909,6 +921,9 @@ public:
 cMainMenuWidget_Text *gpInvertMouseYText=NULL;
 cMainMenuWidget_Text *gpMouseSensitivityText=NULL;
 cMainMenuWidget_Text *gpToggleCrouchText=NULL;
+cMainMenuWidget_Text *gpInvertGamepadYText=NULL;
+cMainMenuWidget_Text *gpGamepadSensitivityText=NULL;
+cMainMenuWidget_Text *gpGamepadDeadzoneText=NULL;
 cMainMenuWidget_Text *gpUseHapticsText=NULL;
 cMainMenuWidget_Text *gpWidgetInteractModeCameraSpeedText = NULL;
 cMainMenuWidget_Text *gpWidgetActionModeCameraSpeedText = NULL;
@@ -1094,6 +1109,90 @@ public:
 	}
 };
 
+//------------------------------------------------------------
+
+class cMainMenuWidget_InvertGamepadY : public cMainMenuWidget_Button
+{
+public:
+	cMainMenuWidget_InvertGamepadY(cInit *apInit, const cVector3f &avPos, const tWString& asText,cVector2f avFontSize, eFontAlign aAlignment)
+		: cMainMenuWidget_Button(apInit,avPos,asText,eMainMenuState_LastEnum,avFontSize,aAlignment)
+	{
+		msTip = _W("Invert the vertical look axis of the gamepad right stick.");
+	}
+
+	void OnMouseDown(eMButton aButton)
+	{
+		mpInit->mpButtonHandler->mbInvertGamepadY = !mpInit->mpButtonHandler->mbInvertGamepadY;
+		gpInvertGamepadYText->msText = mpInit->mpButtonHandler->mbInvertGamepadY ? kTranslate("MainMenu","On")
+																			   : kTranslate("MainMenu","Off");
+	}
+};
+
+//------------------------------------------------------------
+
+class cMainMenuWidget_GamepadSensitivity : public cMainMenuWidget_Button
+{
+public:
+	cMainMenuWidget_GamepadSensitivity(cInit *apInit, const cVector3f &avPos, const tWString& asText,cVector2f avFontSize, eFontAlign aAlignment)
+		: cMainMenuWidget_Button(apInit,avPos,asText,eMainMenuState_LastEnum,avFontSize,aAlignment)
+	{
+		msTip = _W("Adjust gamepad right-stick camera look speed (Left/Right click).");
+	}
+
+	void OnMouseDown(eMButton aButton)
+	{
+		if(aButton == eMButton_Left)
+		{
+			mpInit->mpButtonHandler->mfGamepadSensitivity += 0.2f;
+			if(mpInit->mpButtonHandler->mfGamepadSensitivity > 5.0f)
+				mpInit->mpButtonHandler->mfGamepadSensitivity = 5.0f;
+		}
+		else if(aButton == eMButton_Right)
+		{
+			mpInit->mpButtonHandler->mfGamepadSensitivity -= 0.2f;
+			if(mpInit->mpButtonHandler->mfGamepadSensitivity < 0.2f)
+				mpInit->mpButtonHandler->mfGamepadSensitivity = 0.2f;
+		}
+
+		char sTempVec[256];
+		sprintf(sTempVec,"%.1f",mpInit->mpButtonHandler->mfGamepadSensitivity);
+		gpGamepadSensitivityText->msText = cString::To16Char(sTempVec);
+	}
+};
+
+//------------------------------------------------------------
+
+class cMainMenuWidget_GamepadDeadzone : public cMainMenuWidget_Button
+{
+public:
+	cMainMenuWidget_GamepadDeadzone(cInit *apInit, const cVector3f &avPos, const tWString& asText,cVector2f avFontSize, eFontAlign aAlignment)
+		: cMainMenuWidget_Button(apInit,avPos,asText,eMainMenuState_LastEnum,avFontSize,aAlignment)
+	{
+		msTip = _W("Adjust gamepad thumbstick deadzone (Left/Right click).");
+	}
+
+	void OnMouseDown(eMButton aButton)
+	{
+		if(aButton == eMButton_Left)
+		{
+			mpInit->mpButtonHandler->mfGamepadDeadzone += 0.05f;
+			if(mpInit->mpButtonHandler->mfGamepadDeadzone > 0.40f)
+				mpInit->mpButtonHandler->mfGamepadDeadzone = 0.40f;
+		}
+		else if(aButton == eMButton_Right)
+		{
+			mpInit->mpButtonHandler->mfGamepadDeadzone -= 0.05f;
+			if(mpInit->mpButtonHandler->mfGamepadDeadzone < 0.05f)
+				mpInit->mpButtonHandler->mfGamepadDeadzone = 0.05f;
+		}
+		mpInit->mpButtonHandler->ApplyGamepadSettings();
+
+		char sTempVec[256];
+		sprintf(sTempVec,"%.2f",mpInit->mpButtonHandler->mfGamepadDeadzone);
+		gpGamepadDeadzoneText->msText = cString::To16Char(sTempVec);
+	}
+};
+
 //////////////////////////////////////////////////////////////////////////
 // OPTIONS SOUND
 //////////////////////////////////////////////////////////////////////////
@@ -1168,10 +1267,13 @@ public:
 
 	void OnMouseDown(eMButton aButton)
 	{
+		// The output-device list can be empty on systems without a detected device.
+		if(mlDevices.empty()) return;
+		const int lDeviceCount = static_cast<int>(mlDevices.size());
 		int lCurrentNum = 0;
 
 		//get current num
-        for(int i=0; i<mlDevices.size(); ++i)
+		for(int i=0; i<lDeviceCount; ++i)
 		{
 			if(mlDevices[i] == mpInit->msDeviceName)
 			{
@@ -1183,12 +1285,12 @@ public:
 		if(aButton == eMButton_Left)
 		{
 			lCurrentNum++;
-			if(lCurrentNum >= mlDevices.size()) lCurrentNum =0;
+			if(lCurrentNum >= lDeviceCount) lCurrentNum =0;
 		}
 		else if(aButton == eMButton_Right)
 		{
 			lCurrentNum--;
-			if(lCurrentNum < 0) lCurrentNum =mlDevices.size()-1;
+			if(lCurrentNum < 0) lCurrentNum =lDeviceCount-1;
 		}
 
 		mpInit->msDeviceName = mlDevices[lCurrentNum];
@@ -2021,6 +2123,81 @@ private:
 
 //------------------------------------------------------------
 
+class cMainMenuWidget_GamepadButton : public cMainMenuWidget_Button
+{
+public:
+	cMainMenuWidget_GamepadButton(cInit *apInit, const cVector3f &avPos, const tWString& asText,cVector2f avFontSize,
+								eFontAlign aAlignment, cMainMenuWidget_Text *apKeyWidget,
+								const tString &asActionName)
+		: cMainMenuWidget_Button(apInit,avPos,asText,eMainMenuState_LastEnum,avFontSize,aAlignment)
+	{
+		mpKeyWidget = apKeyWidget;
+		msActionName = asActionName;
+		msTip = _W("Left-click or press A to rebind; Right-click or press X to clear.");
+
+		Reset();
+
+		mpKeyWidget->SetExtraWidget(this);
+		mpKeyWidget->UpdateSize();
+	}
+
+	void OnMouseDown(eMButton aButton)
+	{
+		if(aButton == eMButton_Right)
+		{
+			mpInit->mpGame->GetInput()->DestroySecondaryAction(msActionName);
+			Reset();
+			return;
+		}
+		mpKeyWidget->msText = _W(".....");
+		mpInit->mpMainMenu->SetInputToAction(msActionName, mpKeyWidget, true);
+	}
+
+	void Reset()
+	{
+		iAction *pAction = mpInit->mpGame->GetInput()->GetSecondaryAction(msActionName);
+		if(pAction)
+		{
+			tString sKeyName = pAction->GetInputName();
+			mpKeyWidget->msText = cString::To16Char(sKeyName);
+			mpKeyWidget->UpdateSize();
+		}
+		else
+		{
+			tWString sEmpty = kTranslate("MainMenu","Empty");
+			if(sEmpty == _W("")) sEmpty = _W("Empty");
+			mpKeyWidget->msText = sEmpty;
+			mpKeyWidget->UpdateSize();
+		}
+	}
+
+private:
+	cMainMenuWidget_Text *mpKeyWidget;
+	tString msActionName;
+};
+
+//------------------------------------------------------------
+
+class cMainMenuWidget_GamepadReset : public cMainMenuWidget_Button
+{
+public:
+	cMainMenuWidget_GamepadReset(cInit *apInit, const cVector3f &avPos, const tWString& asText,cVector2f avFontSize,
+								eFontAlign aAlignment)
+		: cMainMenuWidget_Button(apInit,avPos,asText,eMainMenuState_LastEnum,avFontSize,aAlignment)
+	{
+	}
+
+	void OnMouseDown(eMButton aButton)
+	{
+		mpInit->mpButtonHandler->SetDefaultGamepadKeys();
+		mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupMove);
+		mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupAction);
+		mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupMisc);
+	}
+};
+
+//------------------------------------------------------------
+
 
 //////////////////////////////////////////////////////////////////////////
 // CONSTRUCTORS
@@ -2116,6 +2293,10 @@ void cMainMenu::Reset()
 	mbUpdateWidgets = false;
 
 	mpCurrentActionText = NULL;
+	mbCurrentActionGamepadOnly = false;
+	mDetectedKey = eKey_LastEnum;
+	mDetectedMouseButton = eMButton_LastEnum;
+	mDetectedGamepadButton = eGamepadButton_LastEnum;
 
 	mbGameActive = false;
 
@@ -2227,29 +2408,76 @@ void cMainMenu::Update(float afTimeStep)
 
 		if(CheckForInput())
 		{
-			//Log("Creating action '%s'\n",msCurrentActionName.c_str());
-			iAction *pAction = pInput->InputToAction(msCurrentActionName);
-			
-			mpCurrentActionText->msText = kTranslate("ButtonNames",pAction->GetInputName());
-			
-			//If translation is missing, set to default
-			if(mpCurrentActionText->msText == _W(""))
-				mpCurrentActionText->msText = cString::To16Char(pAction->GetInputName());
-
-			mpCurrentActionText->UpdateSize();
-
-			
-			tString sAction = mpInit->mpButtonHandler->GetActionName(pAction->GetInputName(),msCurrentActionName);
-			if(sAction != "")
+			if(mbCurrentActionGamepadOnly)
 			{
-				pInput->DestroyAction(sAction);
-				
-				mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsKeySetupMove);
-				mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsKeySetupAction);
-				mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsKeySetupMisc);
+				if(mDetectedKey == eKey_ESCAPE || mDetectedGamepadButton == eGamepadButton_Start)
+				{
+					// Cancel rebinding without changing the existing binding.
+					mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupMove);
+					mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupAction);
+					mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupMisc);
+				}
+				else if(mDetectedGamepadButton != eGamepadButton_LastEnum)
+				{
+					iAction *pAction = hplNew( cActionGamepadButton, (msCurrentActionName, pInput, mDetectedGamepadButton) );
+					pInput->AddSecondaryAction(pAction);
+
+					mpCurrentActionText->msText = cString::To16Char(pAction->GetInputName());
+					mpCurrentActionText->UpdateSize();
+
+					tString sConflict = mpInit->mpButtonHandler->GetGamepadActionName(pAction->GetInputName(), msCurrentActionName);
+					if(sConflict != "")
+					{
+						pInput->DestroySecondaryAction(sConflict);
+					}
+					mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupMove);
+					mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupAction);
+					mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsGamepadSetupMisc);
+				}
+			}
+			else
+			{
+				iAction *pAction = NULL;
+				if(mDetectedKey != eKey_LastEnum)
+				{
+					pAction = hplNew( cActionKeyboard, (msCurrentActionName, pInput, mDetectedKey) );
+				}
+				else if(mDetectedMouseButton != eMButton_LastEnum)
+				{
+					pAction = hplNew( cActionMouseButton, (msCurrentActionName, pInput, mDetectedMouseButton) );
+				}
+				else if(mDetectedGamepadButton != eGamepadButton_LastEnum)
+				{
+					pAction = hplNew( cActionGamepadButton, (msCurrentActionName, pInput, mDetectedGamepadButton) );
+				}
+
+				if(pAction)
+				{
+					pInput->DestroyAction(msCurrentActionName);
+					pInput->AddAction(pAction);
+
+					mpCurrentActionText->msText = kTranslate("ButtonNames",pAction->GetInputName());
+
+					//If translation is missing, set to default
+					if(mpCurrentActionText->msText == _W(""))
+						mpCurrentActionText->msText = cString::To16Char(pAction->GetInputName());
+
+					mpCurrentActionText->UpdateSize();
+
+					tString sAction = mpInit->mpButtonHandler->GetActionName(pAction->GetInputName(),msCurrentActionName);
+					if(sAction != "")
+					{
+						pInput->DestroyAction(sAction);
+
+						mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsKeySetupMove);
+						mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsKeySetupAction);
+						mpInit->mpMainMenu->ResetWidgets(eMainMenuState_OptionsKeySetupMisc);
+					}
+				}
 			}
 
 			mpCurrentActionText = NULL;
+			mbCurrentActionGamepadOnly = false;
 			Log("Reset check for input!\n");
 		}
 		
@@ -2398,6 +2626,10 @@ void cMainMenu::SetMousePos(const cVector2f &avPos)
 	if(mpCurrentActionText) return;
 
 	mvMousePos = avPos;
+	if (mvMousePos.x < 0) mvMousePos.x = 0;
+	if (mvMousePos.x >= 800) mvMousePos.x = 799.999f;
+	if (mvMousePos.y < 0) mvMousePos.y = 0;
+	if (mvMousePos.y >= 600) mvMousePos.y = 599.999f;
 
 }
 
@@ -2483,9 +2715,14 @@ void cMainMenu::SetActive(bool abX)
 		if(mpInit->mbHasHaptics)
 			mpInit->mpPlayer->GetHapticCamera()->SetActive(false);
 		
-		if (!mpInit->mbFullScreen) {
-			mpInit->mpGame->GetInput()->GetLowLevel()->LockInput(false);
-		}
+		// HPL1 menus use a custom cursor in virtual 800x600 coordinates, not the
+		// operating-system cursor. Keep SDL3 relative mode enabled in menus as
+		// well as gameplay, so the pointer can traverse the full virtual screen
+		// at any display resolution without hitting a physical monitor edge.
+		mpInit->mpGame->GetInput()->GetLowLevel()->LockInput(true);
+		// Discard accumulated gameplay movement when ESC opens the menu; otherwise
+		// the first menu frame can jump by a stale relative delta.
+		mpInit->mpGame->GetInput()->GetMouse()->Reset();
 
 		mpInit->mpGame->GetUpdater()->SetContainer("MainMenu");
 		mpInit->mpGame->GetScene()->SetDrawScene(false);
@@ -2550,9 +2787,8 @@ void cMainMenu::SetActive(bool abX)
 	}
 	else
 	{
-		if (!mpInit->mbFullScreen) {
-			mpInit->mpGame->GetInput()->GetLowLevel()->LockInput(true);
-		}
+		// Restore relative mouse mode for gameplay regardless of window mode.
+		mpInit->mpGame->GetInput()->GetLowLevel()->LockInput(true);
 
 		if(mpInit->mbHasHaptics)
 			mpInit->mpPlayer->GetHapticCamera()->SetActive(true);
@@ -2652,10 +2888,14 @@ void cMainMenu::SetState(eMainMenuState aState)
 
 //-----------------------------------------------------------------------
 
-void cMainMenu::SetInputToAction(const tString &asActionName,cMainMenuWidget_Text *apText)
+void cMainMenu::SetInputToAction(const tString &asActionName,cMainMenuWidget_Text *apText, bool abGamepadOnly)
 {
 	msCurrentActionName = asActionName;
 	mpCurrentActionText = apText;
+	mbCurrentActionGamepadOnly = abGamepadOnly;
+	mDetectedKey = eKey_LastEnum;
+	mDetectedMouseButton = eMButton_LastEnum;
+	mDetectedGamepadButton = eGamepadButton_LastEnum;
 	InitCheckInput();
 }
 
@@ -2674,6 +2914,12 @@ void cMainMenu::InitCheckInput()
 	{
 		mvMousePressed[i] = pInput->GetMouse()->ButtonIsDown((eMButton)i);
 	}
+
+	iGamepad *pGamepad = pInput->GetGamepad();
+	for(int i=0; i<eGamepadButton_LastEnum; ++i)
+	{
+		mvGamepadPressed[i] = (pGamepad && pGamepad->IsConnected()) ? pGamepad->ButtonIsDown((eGamepadButton)i) : false;
+	}
 }
 
 //-----------------------------------------------------------------------
@@ -2681,6 +2927,49 @@ void cMainMenu::InitCheckInput()
 bool cMainMenu::CheckForInput()
 {
 	cInput *pInput = mpInit->mpGame->GetInput();
+	mDetectedKey = eKey_LastEnum;
+	mDetectedMouseButton = eMButton_LastEnum;
+	mDetectedGamepadButton = eGamepadButton_LastEnum;
+
+	////////////////////
+	//Gamepad
+	iGamepad *pGamepad = pInput->GetGamepad();
+	if(pGamepad && pGamepad->IsConnected())
+	{
+		for(int i=0; i<eGamepadButton_LastEnum; ++i)
+		{
+			if(pGamepad->ButtonIsDown((eGamepadButton)i))
+			{
+				if(mvGamepadPressed[i] == false)
+				{
+					mDetectedGamepadButton = (eGamepadButton)i;
+					return true;
+				}
+			}
+			else
+			{
+				mvGamepadPressed[i] = false;
+			}
+		}
+	}
+
+	if(mbCurrentActionGamepadOnly)
+	{
+		// Allow Escape on keyboard to cancel gamepad rebinding cleanly.
+		if(pInput->GetKeyboard()->KeyIsDown(eKey_ESCAPE))
+		{
+			if(mvKeyPressed[eKey_ESCAPE] == false)
+			{
+				mDetectedKey = eKey_ESCAPE;
+				return true;
+			}
+		}
+		else
+		{
+			mvKeyPressed[eKey_ESCAPE] = false;
+		}
+		return false;
+	}
 
 	////////////////////
 	//Keyboard
@@ -2688,7 +2977,11 @@ bool cMainMenu::CheckForInput()
 	{
 		if(pInput->GetKeyboard()->KeyIsDown((eKey)i))
 		{
-			if(mvKeyPressed[i]==false) return true;
+			if(mvKeyPressed[i]==false)
+			{
+				mDetectedKey = (eKey)i;
+				return true;
+			}
 		}
 		else
 		{
@@ -2702,7 +2995,11 @@ bool cMainMenu::CheckForInput()
 	{
 		if(pInput->GetMouse()->ButtonIsDown((eMButton)i))
 		{
-			if(mvMousePressed[i]==false) return true;
+			if(mvMousePressed[i]==false)
+			{
+				mDetectedMouseButton = (eMButton)i;
+				return true;
+			}
 		}
 		else
 		{
@@ -3040,6 +3337,15 @@ void cMainMenu::CreateWidgets()
 	cMainMenuWidget *pWidgetToggleCrouch = hplNew( cMainMenuWidget_ToggleCrouch,(mpInit,vPos,kTranslate("MainMenu","Toggle Crouch:"),20,eFontAlign_Right) );
 	AddWidgetToState(eMainMenuState_OptionsControls,pWidgetToggleCrouch); 
 	vPos.y += 29;
+	cMainMenuWidget *pWidgetInvertGamepadY = hplNew( cMainMenuWidget_InvertGamepadY,(mpInit,vPos,_W("Invert Gamepad Y:"),20,eFontAlign_Right) );
+	AddWidgetToState(eMainMenuState_OptionsControls,pWidgetInvertGamepadY);
+	vPos.y += 29;
+	cMainMenuWidget *pWidgetGamepadSensitivity = hplNew( cMainMenuWidget_GamepadSensitivity,(mpInit,vPos,_W("Gamepad Sensitivity:"),20,eFontAlign_Right) );
+	AddWidgetToState(eMainMenuState_OptionsControls,pWidgetGamepadSensitivity);
+	vPos.y += 29;
+	cMainMenuWidget *pWidgetGamepadDeadzone = hplNew( cMainMenuWidget_GamepadDeadzone,(mpInit,vPos,_W("Gamepad Deadzone:"),20,eFontAlign_Right) );
+	AddWidgetToState(eMainMenuState_OptionsControls,pWidgetGamepadDeadzone);
+	vPos.y += 29;
 	cMainMenuWidget *pWidgetUseHaptics = NULL;
 	cMainMenuWidget *pWidgetInteractModeCameraSpeed = NULL;
 	cMainMenuWidget *pWidgetActionModeCameraSpeed = NULL;
@@ -3077,9 +3383,13 @@ void cMainMenu::CreateWidgets()
 		
 		vPos.y+= 5;
 	}
+	vPos.y += 3;
 	cMainMenuWidget *pWidgetChangeKeyConf = hplNew( cMainMenuWidget_Button,(mpInit,vPos,kTranslate("MainMenu","Change Key Mapping"),eMainMenuState_OptionsKeySetupMove,20,eFontAlign_Center) );
 	AddWidgetToState(eMainMenuState_OptionsControls,pWidgetChangeKeyConf); 
-	vPos.y += 35;
+	vPos.y += 29;
+	cMainMenuWidget *pWidgetChangeGamepadConf = hplNew( cMainMenuWidget_Button,(mpInit,vPos,_W("Configure Gamepad"),eMainMenuState_OptionsGamepadSetupMove,20,eFontAlign_Center) );
+	AddWidgetToState(eMainMenuState_OptionsControls,pWidgetChangeGamepadConf);
+	vPos.y += 34;
 	AddWidgetToState(eMainMenuState_OptionsControls,hplNew( cMainMenuWidget_Button,(mpInit,vPos,kTranslate("MainMenu","Back"),eMainMenuState_Options,23,eFontAlign_Center) )); 
 
 	//Text
@@ -3099,6 +3409,23 @@ void cMainMenu::CreateWidgets()
 	sText = mpInit->mpButtonHandler->mbToggleCrouch ? kTranslate("MainMenu","On"): kTranslate("MainMenu","Off");
 	gpToggleCrouchText = hplNew( cMainMenuWidget_Text,(mpInit,vPos,sText,20,eFontAlign_Left,pWidgetToggleCrouch) );
 	AddWidgetToState(eMainMenuState_OptionsControls,gpToggleCrouchText); 
+
+	vPos.y += 29;
+	sText = mpInit->mpButtonHandler->mbInvertGamepadY ? kTranslate("MainMenu","On") : kTranslate("MainMenu","Off");
+	gpInvertGamepadYText = hplNew( cMainMenuWidget_Text,(mpInit,vPos,sText,20,eFontAlign_Left,pWidgetInvertGamepadY) );
+	AddWidgetToState(eMainMenuState_OptionsControls,gpInvertGamepadYText);
+
+	vPos.y += 29;
+	sprintf(sTempVec,"%.1f",mpInit->mpButtonHandler->mfGamepadSensitivity);
+	sText = cString::To16Char(sTempVec);
+	gpGamepadSensitivityText = hplNew( cMainMenuWidget_Text,(mpInit,vPos,sText,20,eFontAlign_Left,pWidgetGamepadSensitivity) );
+	AddWidgetToState(eMainMenuState_OptionsControls,gpGamepadSensitivityText);
+
+	vPos.y += 29;
+	sprintf(sTempVec,"%.2f",mpInit->mpButtonHandler->mfGamepadDeadzone);
+	sText = cString::To16Char(sTempVec);
+	gpGamepadDeadzoneText = hplNew( cMainMenuWidget_Text,(mpInit,vPos,sText,20,eFontAlign_Left,pWidgetGamepadDeadzone) );
+	AddWidgetToState(eMainMenuState_OptionsControls,gpGamepadDeadzoneText);
 
 	if(mpInit->mbHapticsAvailable)
 	{
@@ -3303,6 +3630,160 @@ void cMainMenu::CreateWidgets()
 	AddWidgetToState(eMainMenuState_OptionsKeySetupMisc,pTempTextWidget); 
 	AddWidgetToState(eMainMenuState_OptionsKeySetupMisc,hplNew( cMainMenuWidget_KeyButton,(mpInit,vPos,kTranslate("MainMenu","Glowstick:"),
 		18,eFontAlign_Left,pTempTextWidget,"GlowStick")) ); 
+
+	///////////////////////////////////
+	// Options Gamepad Setup General stuff
+	///////////////////////////////////
+	for(int i=0; i<3; ++i)
+	{
+		eMainMenuState state = (eMainMenuState)(i + eMainMenuState_OptionsGamepadSetupMove);
+		cVector3f vGpPos = vTextStart;
+		AddWidgetToState(state, hplNew( cMainMenuWidget_Text,(mpInit, vGpPos, _W("Configure Gamepad"), 25, eFontAlign_Center)) );
+		vGpPos.y += 42;
+		vGpPos.x -= 110;
+		AddWidgetToState(state, hplNew( cMainMenuWidget_Button,(mpInit, vGpPos, kTranslate("MainMenu","Movement"), eMainMenuState_OptionsGamepadSetupMove, 25, eFontAlign_Center)) );
+		vGpPos.y += 32;
+		AddWidgetToState(state, hplNew( cMainMenuWidget_Button,(mpInit, vGpPos, kTranslate("MainMenu","Actions"), eMainMenuState_OptionsGamepadSetupAction, 25, eFontAlign_Center)) );
+		vGpPos.y += 32;
+		AddWidgetToState(state, hplNew( cMainMenuWidget_Button,(mpInit, vGpPos, kTranslate("MainMenu","Misc"), eMainMenuState_OptionsGamepadSetupMisc, 25, eFontAlign_Center)) );
+		vGpPos.y += 150;
+		vGpPos.x += 130;
+		AddWidgetToState(state, hplNew( cMainMenuWidget_GamepadReset,(mpInit, vGpPos, kTranslate("MainMenu","Reset to defaults"), 23, eFontAlign_Center)) );
+		vGpPos.y += 32;
+		AddWidgetToState(state, hplNew( cMainMenuWidget_Button,(mpInit, vGpPos, kTranslate("MainMenu","Back"), eMainMenuState_OptionsControls, 23, eFontAlign_Center)) );
+	}
+
+	///////////////////////////////////
+	// Options Gamepad Setup Move
+	///////////////////////////////////
+	vPos = vTextStart;
+	vPos.y += 46;
+	vPos.x += 15;
+
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Forward:"),
+		18,eFontAlign_Left,pTempTextWidget,"Forward")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Backward:"),
+		18,eFontAlign_Left,pTempTextWidget,"Backward")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Strafe Left:"),
+		18,eFontAlign_Left,pTempTextWidget,"Left")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Strafe Right:"),
+		18,eFontAlign_Left,pTempTextWidget,"Right")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Run:"),
+		18,eFontAlign_Left,pTempTextWidget,"Run")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Crouch:"),
+		18,eFontAlign_Left,pTempTextWidget,"Crouch")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Jump:"),
+		18,eFontAlign_Left,pTempTextWidget,"Jump")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Lean Left:"),
+		18,eFontAlign_Left,pTempTextWidget,"LeanLeft")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMove,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Lean Right:"),
+		18,eFontAlign_Left,pTempTextWidget,"LeanRight")) );
+
+	///////////////////////////////////
+	// Options Gamepad Setup Action
+	///////////////////////////////////
+	vPos = vTextStart;
+	vPos.y += 46;
+	vPos.x += 15;
+
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Interact:"),
+		18,eFontAlign_Left,pTempTextWidget,"Interact")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Examine:"),
+		18,eFontAlign_Left,pTempTextWidget,"Examine")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","InteractMode:"),
+		18,eFontAlign_Left,pTempTextWidget,"InteractMode")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Holster:"),
+		18,eFontAlign_Left,pTempTextWidget,"Holster")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupAction,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","LookMode:"),
+		18,eFontAlign_Left,pTempTextWidget,"LookMode")) );
+
+	///////////////////////////////////
+	// Options Gamepad Setup Misc
+	///////////////////////////////////
+	vPos = vTextStart;
+	vPos.y += 46;
+	vPos.x += 15;
+
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Inventory:"),
+		18,eFontAlign_Left,pTempTextWidget,"Inventory")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Notebook:"),
+		18,eFontAlign_Left,pTempTextWidget,"NoteBook")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Pers. Notes:"),
+		18,eFontAlign_Left,pTempTextWidget,"PersonalNotes")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Flashlight:"),
+		18,eFontAlign_Left,pTempTextWidget,"Flashlight")) );
+
+	vPos.y += 23;
+	pTempTextWidget = hplNew( cMainMenuWidget_Text,(mpInit,vPos+cVector3f(fKeyTextXAdd,0,0),_W(""),18,eFontAlign_Left) );
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,pTempTextWidget);
+	AddWidgetToState(eMainMenuState_OptionsGamepadSetupMisc,hplNew( cMainMenuWidget_GamepadButton,(mpInit,vPos,kTranslate("MainMenu","Glowstick:"),
+		18,eFontAlign_Left,pTempTextWidget,"GlowStick")) );
 
 	///////////////////////////////////
 	// Options Game

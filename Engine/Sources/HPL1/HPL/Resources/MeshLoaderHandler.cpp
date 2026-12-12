@@ -16,13 +16,13 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/MeshLoaderHandler.h"
+#include "Resources/MeshLoaderHandler.h"
 
-#include "resources/MeshLoader.h"
-#include "system/String.h"
-#include "system/LowLevelSystem.h"
-#include "resources/Resources.h"
-#include "scene/Scene.h"
+#include "Resources/MeshLoader.h"
+#include "System/String.h"
+#include "System/LowLevelSystem.h"
+#include "Resources/Resources.h"
+#include "Scene/Scene.h"
 
 namespace hpl {
 

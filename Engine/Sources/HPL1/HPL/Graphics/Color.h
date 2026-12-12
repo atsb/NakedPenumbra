@@ -22,7 +22,7 @@
 #include <list>
 #include <vector>
 
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

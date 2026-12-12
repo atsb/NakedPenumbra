@@ -22,7 +22,7 @@
 #include <list>
 #include <vector>
 
-#include "gui/Widget.h"
+#include "GUI/Widget.h"
 
 namespace hpl {
 

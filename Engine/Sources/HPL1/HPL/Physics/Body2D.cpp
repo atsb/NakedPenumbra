@@ -16,14 +16,14 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "physics/Body2D.h"
+#include "Physics/Body2D.h"
 
-#include "math/Math.h"
-#include "physics/CollideData2D.h"
-#include "graphics/Mesh2d.h"
-#include "scene/Node2D.h"
-#include "scene/Entity2D.h"
-#include "physics/Collider2D.h"
+#include "Math/Math.h"
+#include "Physics/CollideData2D.h"
+#include "Graphics/Mesh2d.h"
+#include "Scene/Node2D.h"
+#include "Scene/Entity2D.h"
+#include "Physics/Collider2D.h"
 
 
 namespace hpl {

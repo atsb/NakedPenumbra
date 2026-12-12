@@ -16,15 +16,15 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/FontManager.h"
-#include "system/String.h"
-#include "system/LowLevelSystem.h"
-#include "resources/Resources.h"
-#include "graphics/Graphics.h"
-#include "graphics/LowLevelGraphics.h"
-#include "resources/ImageManager.h"
+#include "Resources/FontManager.h"
+#include "System/String.h"
+#include "System/LowLevelSystem.h"
+#include "Resources/Resources.h"
+#include "Graphics/Graphics.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Resources/ImageManager.h"
 
-#include "graphics/FontData.h"
+#include "Graphics/FontData.h"
 
 
 namespace hpl {

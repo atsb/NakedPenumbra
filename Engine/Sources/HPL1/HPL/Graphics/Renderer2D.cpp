@@ -16,24 +16,24 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Renderer2D.h"
-#include "graphics/Texture.h"
-#include "scene/Light2D.h"
-#include "scene/Scene.h"
-#include "system/LowLevelSystem.h"
-#include "math/Math.h"
-#include "graphics/LowLevelGraphics.h"
-#include "graphics/RenderObject2D.h"
-#include "graphics/GraphicsDrawer.h"
-#include "scene/Camera2D.h"
-#include "graphics/Mesh2d.h"
-#include "scene/GridMap2D.h"
-#include "resources/Resources.h"
-#include "resources/LowLevelResources.h"
-#include "scene/TileMap.h"
-#include "scene/TileData.h"
-#include "resources/TextureManager.h"
-#include "scene/World2D.h"
+#include "Graphics/Renderer2D.h"
+#include "Graphics/Texture.h"
+#include "Scene/Light2D.h"
+#include "Scene/Scene.h"
+#include "System/LowLevelSystem.h"
+#include "Math/Math.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Graphics/RenderObject2D.h"
+#include "Graphics/GraphicsDrawer.h"
+#include "Scene/Camera2D.h"
+#include "Graphics/Mesh2d.h"
+#include "Scene/GridMap2D.h"
+#include "Resources/Resources.h"
+#include "Resources/LowLevelResources.h"
+#include "Scene/TileMap.h"
+#include "Scene/TileData.h"
+#include "Resources/TextureManager.h"
+#include "Scene/World2D.h"
 
 namespace hpl {
 
@@ -55,7 +55,7 @@ namespace hpl {
 
 		///LIGHTING SETUP
 		mpLightMap[0] = mpResources->GetTextureManager()->Create2D("PointLight2D.bmp",false);
-		if(mpLightMap[0] == NULL)FatalError("Couldn't load PointLight2D");
+		if(mpLightMap[0] == NULL)FatalError("Couldn't load core/textures/PointLight2D.bmp. Ensure the executable working directory contains the core/textures folder.");
 
 		mpLightMap[0]->SetWrapS(eTextureWrap_ClampToEdge);
 		mpLightMap[0]->SetWrapT(eTextureWrap_ClampToEdge);

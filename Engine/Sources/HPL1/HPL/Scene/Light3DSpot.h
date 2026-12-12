@@ -19,7 +19,7 @@
 #ifndef HPL_LIGHT3D_SPOT_H
 #define HPL_LIGHT3D_SPOT_H
 
-#include "scene/Light3D.h"
+#include "Scene/Light3D.h"
 
 namespace hpl {
 
@@ -61,13 +61,13 @@ namespace hpl {
 		void SetTexture(iTexture *apTexture);
 		iTexture* GetTexture();
 
-		void SetFOV(float afAngle) { mfFOV = afAngle; mbProjectionUpdated = true;}
+		void SetFOV(float afAngle) { mfFOV = afAngle; InvalidateProjection(); }
 		float GetFOV() { return mfFOV;}
 
-		void SetAspect(float afAngle) { mfAspect = afAngle; mbProjectionUpdated = true;}
+		void SetAspect(float afAngle) { mfAspect = afAngle; InvalidateProjection(); }
 		float GetAspect() { return mfAspect;}
 
-		void SetNearClipPlane(float afX) { mfNearClipPlane = afX; mbProjectionUpdated = true;}
+		void SetNearClipPlane(float afX) { mfNearClipPlane = afX; InvalidateProjection(); }
 		float GetNearClipPlane() { return mfNearClipPlane;}
 
 		void SetFarAttenuation(float afX);
@@ -85,6 +85,7 @@ namespace hpl {
 
 	private:
 		cSectorVisibilityContainer* CreateSectorVisibility();
+		void InvalidateProjection();
 		void ExtraXMLProperties(TiXmlElement *apMainElem);
 		void UpdateBoundingVolume();
 		bool CreateClipRect(cRect2l &aCliprect,cRenderSettings *apRenderSettings,iLowLevelGraphics *apLowLevelGraphics);

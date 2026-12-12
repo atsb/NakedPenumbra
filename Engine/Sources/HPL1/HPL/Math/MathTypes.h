@@ -23,10 +23,10 @@
 #include <vector>
 #include <cmath>
 #include <cstdlib>
-#include "math/Vector2.h"
-#include "math/Vector3.h"
-#include "math/Matrix.h"
-#include "system/SystemTypes.h"
+#include "Math/Vector2.h"
+#include "Math/Vector3.h"
+#include "Math/Matrix.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 
@@ -281,7 +281,7 @@ namespace hpl {
 	//-------------------------------------------
 }
 
-#include "math/Quaternion.h"
+#include "Math/Quaternion.h"
 
 
 #endif // HPL_MATHTYPES_H

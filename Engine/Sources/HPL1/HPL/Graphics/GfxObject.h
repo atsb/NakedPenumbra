@@ -20,7 +20,7 @@
 #define HPL_GFX_OBJECT_H
 
 #include <vector>
-#include "graphics/GraphicsTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

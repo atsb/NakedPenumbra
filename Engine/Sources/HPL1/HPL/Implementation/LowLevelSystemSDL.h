@@ -19,8 +19,8 @@
 #ifndef HPL_LOWLEVELSYSTEM_SDL_H
 #define HPL_LOWLEVELSYSTEM_SDL_H
 
-#include "system/LowLevelSystem.h"
-#include <angelscript.h>
+#include "System/LowLevelSystem.h"
+#include "Implementation/AngelScriptVersionCheck.h"
 #include <stdio.h>
 
 namespace hpl {

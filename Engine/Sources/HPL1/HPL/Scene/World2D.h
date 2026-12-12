@@ -21,12 +21,12 @@
 
 #include <map>
 
-#include "system/SystemTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
-#include "game/EngineTypes.h"
+#include "System/SystemTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "Game/EngineTypes.h"
 
-#include "scene/SoundSource.h"
+#include "Scene/SoundSource.h"
 
 class TiXmlElement;
 

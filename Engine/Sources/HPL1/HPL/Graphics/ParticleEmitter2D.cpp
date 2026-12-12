@@ -17,11 +17,11 @@
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
 /*#include "graphics/ParticleSystem2D.h"
-#include "system/LowLevelSystem.h"
-#include "resources/Resources.h"
-#include "graphics/Graphics.h"
-#include "graphics/Renderer2D.h"
-#include "resources/ResourceImage.h"
+#include "System/LowLevelSystem.h"
+#include "Resources/Resources.h"
+#include "Graphics/Graphics.h"
+#include "Graphics/Renderer2D.h"
+#include "Resources/ResourceImage.h"
 
 
 namespace hpl {

@@ -19,8 +19,8 @@
 #ifndef HPL_LOWLEVELSYSTEM_H
 #define HPL_LOWLEVELSYSTEM_H
 
-#include "system/MemoryManager.h"
-#include "system/SystemTypes.h"
+#include "System/MemoryManager.h"
+#include "System/SystemTypes.h"
 
 
 namespace hpl {

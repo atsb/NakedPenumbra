@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/VertexBufferOGL.h"
-#include "system/LowLevelSystem.h"
-#include "math/Math.h"
+#include "Implementation/VertexBufferOGL.h"
+#include "System/LowLevelSystem.h"
+#include "Math/Math.h"
 
 #include <GL/GLee.h>
 

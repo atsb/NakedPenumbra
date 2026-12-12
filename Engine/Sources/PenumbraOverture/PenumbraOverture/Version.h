@@ -35,7 +35,7 @@
  */ 
 /*
  * Mac: 2007-06-02
- *  * Workaround for Cg issues (always use ARBVP/FP).  Added debugging so "available" profiles will be logged on users systems.
+ *  * Renderer shader setup uses the generic OpenGL GLSL backend.
  *  * Fixed all Shaders to use float2 instead of float3 for texture coordinates (apple opengl doesn't like it)
  */
 /*

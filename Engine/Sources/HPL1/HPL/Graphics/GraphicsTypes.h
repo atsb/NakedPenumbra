@@ -21,8 +21,8 @@
 
 #include <list>
 #include <vector>
-#include "graphics/Color.h"
-#include "math/MathTypes.h"
+#include "Graphics/Color.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

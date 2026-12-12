@@ -19,9 +19,9 @@
 #ifndef HPL_A_STAR_H
 #define HPL_A_STAR_H
 
-#include "system/SystemTypes.h"
-#include "game/EngineTypes.h"
-#include "math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Game/EngineTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

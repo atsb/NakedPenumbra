@@ -19,7 +19,7 @@
 #ifndef HPL_WIDGET_BASE_CLASSES_H
 #define HPL_WIDGET_BASE_CLASSES_H
 
-#include "gui/GuiTypes.h"
+#include "GUI/GuiTypes.h"
 
 namespace hpl {
 

@@ -19,8 +19,8 @@
 #ifndef HPL_SCRIPT_H
 #define HPL_SCRIPT_H
 
-#include "resources/ResourceBase.h"
-#include <angelscript.h>
+#include "Resources/ResourceBase.h"
+#include "Implementation/AngelScriptVersionCheck.h"
 
 #ifdef __GNUC__
 	#ifdef __ppc__

@@ -20,7 +20,7 @@
 #define HPL_MOUSE_SDL_H
 
 #include <vector>
-#include "input/Mouse.h"
+#include "Input/Mouse.h"
 
 
 namespace hpl {
@@ -37,16 +37,10 @@ namespace hpl {
 
 		void Update();
 
-		/**
-		* \todo Fix so it works and handles screen size
-		* \return
-		*/
+		/** Returns absolute mouse coordinates mapped into the virtual screen. */
 		cVector2f GetAbsPosition();
 
-		/**
-		 * \todo Fix so it works and handles screen size
-		 * \return
-		 */
+		/** Returns relative mouse motion mapped into the virtual screen. */
 		cVector2f GetRelPosition();
 
 		void Reset();

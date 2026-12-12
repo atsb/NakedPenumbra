@@ -17,7 +17,8 @@
  * along with Penumbra Overture.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "Init.h"
-#include "implementation/CGProgram.h"
+#include "Implementation/GLSLProgram.h"
+#include <fstream>
 #include "Player.h"
 #include "ButtonHandler.h"
 #include "MapHandler.h"
@@ -61,9 +62,11 @@
 #include "IntroStory.h"
 
 #include "Version.h" // cool version .h that uses SVN revision #s
+#include "StartupTrace.h"
+#include <cmath>
 
 // MUST include Last as Unix X11 header defined DestroyAll which blows up MapHandler.h class definition
-#include "implementation/SDLGameSetup.h"
+#include "Implementation/SDLGameSetup.h"
 
 //Global init...
 cInit* gpInit;
@@ -129,29 +132,34 @@ bool CheckSupport(cInit *apInit)
 									kTranslate("StartUp", "ErrorAdd02");
 		return false;
 	}
-	Log("Checking Supported Profiles\n");
-	#define CG_CHECK(p) if (cgGLIsProfileSupported(p)) Log("  Profile " #p " is supported\n")
-	CG_CHECK(CG_PROFILE_VP20);
-	CG_CHECK(CG_PROFILE_FP20);
 
-	CG_CHECK(CG_PROFILE_VP30);
-	CG_CHECK(CG_PROFILE_FP30);
+	// Try compiling a real translated GLSL vertex shader. The Cg-to-GLSL
+	// migration accidentally changed this probe to CreateFromFile("", "main"),
+	// which must fail because GLSLProgram requires a source file. That false
+	// negative caused CheckSupport() to save ShaderQuality=VeryLow on every
+	// launch, even on GPUs with full GLSL 1.20 support.
+	const char* asVertexProbePaths[] = {
+		"core/programs/Fallback01_Diffuse_Light_p1_vp.vert",
+		"../core/programs/Fallback01_Diffuse_Light_p1_vp.vert",
+		"../../core/programs/Fallback01_Diffuse_Light_p1_vp.vert",
+		"../../../core/programs/Fallback01_Diffuse_Light_p1_vp.vert",
+		"../../../../core/programs/Fallback01_Diffuse_Light_p1_vp.vert"
+	};
+	tString sVertexProbePath;
+	for(size_t iProbe = 0; iProbe < sizeof(asVertexProbePaths) / sizeof(asVertexProbePaths[0]); ++iProbe)
+	{
+		std::ifstream probeFile(asVertexProbePaths[iProbe], std::ios::in | std::ios::binary);
+		if(probeFile.good())
+		{
+			sVertexProbePath = asVertexProbePaths[iProbe];
+			break;
+		}
+	}
 
-	CG_CHECK(CG_PROFILE_VP40);
-	CG_CHECK(CG_PROFILE_FP40);
-
-	CG_CHECK(CG_PROFILE_ARBVP1);
-	CG_CHECK(CG_PROFILE_ARBFP1);
-
-	CG_CHECK(CG_PROFILE_GLSLV);
-	CG_CHECK(CG_PROFILE_GLSLF);
-	CG_CHECK(CG_PROFILE_GLSLC);
-	#undef CG_CHECK
-
-	//Try compiling vertex shader
-	Log("Trying to load vertex program!\n");
+	Log("Trying to compile GLSL vertex capability probe: %s\n",
+		sVertexProbePath.empty() ? "<not found>" : sVertexProbePath.c_str());
 	iGpuProgram *pTestVtxProg = pLowLevelGraphics->CreateGpuProgram("Test",eGpuProgramType_Vertex);
-	if(	pTestVtxProg->CreateFromFile("core/programs/Fallback01_Diffuse_Light_p1_vp.cg","main")==false)
+	if(sVertexProbePath.empty() || pTestVtxProg->CreateFromFile(sVertexProbePath, "main")==false)
 	{
 		Log("Did not succeed!\n");
 		if(iMaterial::GetQuality() != eMaterialQuality_VeryLow)
@@ -228,6 +236,7 @@ void cInit::CreateHardCodedPS(iParticleEmitterData *apPE)
 
 bool cInit::Init(tString asCommandLine)
 {
+    PenumbraStartupTrace("PROCESS cInit::Init begin command='%s'\n", asCommandLine.c_str());
 	/*if(asCommandLine != "")
 	{
 		Log("CommandLine: %s\n",asCommandLine.c_str());
@@ -366,7 +375,8 @@ bool cInit::Init(tString asCommandLine)
 	msCurrentUser = mpConfig->GetString("Game","CurrentUser","default");
 	mDifficulty = (eGameDifficulty)mpConfig->GetInt("Game","Difficulty",1);
 
-	msStartMap = mpConfig->GetString("Map","File","level00_01_boat_cabin.dae"); 
+	msStartMap = mpConfig->GetString("Map","File","level00_01_boat_cabin.dae");
+    PenumbraStartupTrace("INIT config startMap='%s'\n", msStartMap.c_str());
 	msStartLink = mpConfig->GetString("Map","StartPos","link01");
 
 	mlFSAA = mpConfig->GetInt("Graphics","FSAA",0);
@@ -375,6 +385,14 @@ bool cInit::Init(tString asCommandLine)
 	
 	mPhysicsAccuracy = (ePhysicsAccuracy)mpConfig->GetInt("Physics","Accuracy",ePhysicsAccuracy_High);
 	mfPhysicsUpdatesPerSec = mpConfig->GetFloat("Physics","UpdatesPerSec",60.0f);
+    if (!std::isfinite(mfPhysicsUpdatesPerSec) || mfPhysicsUpdatesPerSec < 1.0f) {
+        Warning("Invalid Physics/UpdatesPerSec=%g; using 60 Hz to avoid a non-progressing physics loop\n", mfPhysicsUpdatesPerSec);
+        mfPhysicsUpdatesPerSec = 60.0f;
+    }
+    if (mfPhysicsUpdatesPerSec > 1000.0f) {
+        Warning("Physics/UpdatesPerSec=%g exceeds the supported safety limit; clamping to 1000 Hz\n", mfPhysicsUpdatesPerSec);
+        mfPhysicsUpdatesPerSec = 1000.0f;
+    }
 
 	mlMaxSoundChannels = mpConfig->GetInt("Sound","MaxSoundChannels",32);
 	mbUseSoundHardware = mpConfig->GetBool("Sound","UseSoundHardware",false);
@@ -413,9 +431,6 @@ bool cInit::Init(tString asCommandLine)
 
 	Vars.AddBool("LowLevelSoundLogging", mpConfig->GetBool("Sound","LowLevelLogging", false));
 
-	// Set CG Options
-	cCGProgram::SetFProfile(mpConfig->GetString("Graphics","ForceFP","AUTO"));
-	cCGProgram::SetVProfile(mpConfig->GetString("Graphics","ForceVP","AUTO"));
 
 	iLowLevelGameSetup *pSetUp = NULL;
 
@@ -442,6 +457,7 @@ bool cInit::Init(tString asCommandLine)
 	mbShowPreMenu = mpConfig->GetBool("Game","ShowPreMenu",true);
 	mbShowMenu = mpConfig->GetBool("Game","ShowMenu",true);
 	mbShowIntro = mpConfig->GetBool("Game","ShowIntro",true);
+    PenumbraStartupTrace("INIT config showIntro=%d\n", mbShowIntro ? 1 : 0);
 
 	mfMaxPhysicsTimeStep = 1.0f / mfPhysicsUpdatesPerSec;
 	
@@ -509,7 +525,24 @@ bool cInit::Init(tString asCommandLine)
 	mpGame->GetResources()->GetMaterialManager()->SetTextureFilter((eTextureFilter)mpConfig->GetInt("Graphics","TextureFilter",0));
 	mpGame->GetResources()->GetMaterialManager()->SetTextureAnisotropy(mpConfig->GetFloat("Graphics","TextureAnisotropy",1.0f));
 
-	mpGame->GetGraphics()->GetLowLevel()->SetGammaCorrection(mpConfig->GetFloat("Graphics","Gamma",1.0f));
+	// Migrate the old SDL1 display-gamma setting once. SDL_SetGamma changed a
+	// device-specific display ramp, while our SDL3 replacement is a shader pass
+	// over the rendered frame; reusing a very low legacy value can make every
+	// material nearly black. Start the new shader-gamma implementation neutral
+	// once, then preserve any new value the player chooses in Graphics options.
+	/* Versioned migration: previous SDL3 test builds may already have set the
+       original marker while retaining a legacy SDL1 gamma-ramp value. Force a
+       one-time neutral value for the corrected shader pipeline, then preserve
+       the user's future Graphics-menu changes. */
+	bool bShaderGammaInitializedV2 = mpConfig->GetBool("Graphics", "SDL3ShaderGammaInitializedV2", false);
+	float fInitialGamma = mpConfig->GetFloat("Graphics", "Gamma", 1.0f);
+	if(!bShaderGammaInitializedV2)
+	{
+		fInitialGamma = 1.0f;
+		mpConfig->SetFloat("Graphics", "Gamma", fInitialGamma);
+		mpConfig->SetBool("Graphics", "SDL3ShaderGammaInitializedV2", true);
+	}
+	mpGame->GetGraphics()->GetLowLevel()->SetGammaCorrection(fInitialGamma);
 
 	mpGame->GetGraphics()->GetRenderer3D()->SetShowShadows((eRendererShowShadows)mpConfig->GetInt("Graphics","Shadows",0));
 
@@ -608,9 +641,12 @@ bool cInit::Init(tString asCommandLine)
 	
 	//GLOBAL SCRIPT ////////////////////////////
 	mpGlobalScript = mpGame->GetResources()->GetScriptManager()->CreateScript(msGlobalScriptFile);
+    PenumbraStartupTrace("INIT global script create name='%s' result=%s\n", msGlobalScriptFile.c_str(), mpGlobalScript ? "ok" : "null");
 	if(mpGlobalScript)
 	{
+        PenumbraStartupTrace("INIT initial global OnInit begin\n");
 		mpGlobalScript->Run("OnInit()");
+        PenumbraStartupTrace("INIT initial global OnInit returned\n");
 	}
 	
 	//mpGraphicsHelper->DrawLoadingScreen("");
@@ -658,18 +694,18 @@ bool cInit::Init(tString asCommandLine)
 
 void cInit::ResetGame(bool abRunInitScript)
 {
-	mpGame->GetUpdater()->Reset();
-
-	if(abRunInitScript)
-	{
-		if(mpGlobalScript)
-		{
-			mpGlobalScript->Run("OnInit()");
-		}
-	}
-
-	mpGame->GetSound()->GetMusicHandler()->Stop(100);
-	mpGame->GetSound()->GetSoundHandler()->StopAll(eSoundDest_All);
+    PenumbraStartupTrace("ResetGame begin runInit=%d globalScript=%s\n", abRunInitScript ? 1 : 0,
+        mpGlobalScript ? mpGlobalScript->GetName().c_str() : "<null>");
+    mpGame->GetUpdater()->Reset();
+    if (abRunInitScript && mpGlobalScript) {
+        PenumbraStartupTrace("ResetGame global OnInit begin\n");
+        mpGlobalScript->Run("OnInit()");
+        PenumbraStartupTrace("ResetGame global OnInit returned\n");
+    }
+    PenumbraStartupTrace("ResetGame stopping music/sound\n");
+    mpGame->GetSound()->GetMusicHandler()->Stop(100);
+    mpGame->GetSound()->GetSoundHandler()->StopAll(eSoundDest_All);
+    PenumbraStartupTrace("ResetGame complete\n");
 }
 
 //-----------------------------------------------------------------------

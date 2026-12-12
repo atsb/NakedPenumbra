@@ -17,6 +17,7 @@
  * along with Penumbra Overture.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "EffectHandler.h"
+#include <cstdlib> // opt-in cabin physics trace
 
 #include "Init.h"
 #include "Player.h"
@@ -817,7 +818,28 @@ void cEffect_WaveGravity::Update(float afTimeStep)
 {
 	if(mbActive==false) return;
 
-	iPhysicsWorld *pWorld = mpInit->mpGame->GetScene()->GetWorld3D()->GetPhysicsWorld();
+	cWorld3D *pSceneWorld = mpInit->mpGame->GetScene()->GetWorld3D();
+	iPhysicsWorld *pWorld = pSceneWorld->GetPhysicsWorld();
+	// WaveGravity changes world gravity, not individual entity properties.
+	// Authored mass, gravity, and joint/attachment settings are authoritative:
+	// Newton must handle them without inspecting map or entity names.
+	// 10 Hz, opt-in snapshots of the three reference entities from the
+	// supplied Collada boat map. Their detailed body/joint definitions live in
+	// external .ent files; tracing these values exposes misplaced collision
+	// shapes and wrongly toggled sleep state without logging every physics step.
+	static const bool kTraceCabinBodies = []() {
+		const char* value = std::getenv("PENUMBRA_CABIN_PHYSICS_TRACE");
+		return value && *value && *value!='0';
+	}();
+	static float cabinTraceAccumulator = 0;
+	bool traceCabinNow = false;
+	if(kTraceCabinBodies) {
+		cabinTraceAccumulator += afTimeStep;
+		if(cabinTraceAccumulator >= 0.10f) {
+			cabinTraceAccumulator = 0;
+			traceCabinNow = true;
+		}
+	}
 	
 	//////////////////////////////////
 	//Set all bodies to not active
@@ -826,7 +848,27 @@ void cEffect_WaveGravity::Update(float afTimeStep)
 	while(it.HasNext())
 	{
 		iPhysicsBody *pBody = it.Next();
+		if(traceCabinNow) {
+			const tString& name = pBody->GetName();
+			if(name.find("flashlight")!=tString::npos ||
+			   name.find("pillow")!=tString::npos ||
+			   name.find("parrafin")!=tString::npos ||
+			   name.find("paraffin")!=tString::npos ||
+			   name.find("chain")!=tString::npos) {
+				const cVector3f pos=pBody->GetWorldPosition();
+				const cVector3f v=pBody->GetLinearVelocity();
+				const cVector3f w=pBody->GetAngularVelocity();
+				Log("CABIN_PHYS body='%s' p=(%.4f,%.4f,%.4f) v=(%.4f,%.4f,%.4f) omega=(%.4f,%.4f,%.4f) mass=%.5f joints=%d active=%d gravity=%d ccd=%d\n",
+				    name.c_str(),pos.x,pos.y,pos.z,v.x,v.y,v.z,w.x,w.y,w.z,
+				    pBody->GetMass(),pBody->GetJointNum(),pBody->GetEnabled()?1:0,
+				    pBody->GetGravity()?1:0,pBody->GetContinuousCollision()?1:0);
+			}
+		}
 		
+		// Do not override a body's gravity, velocity or active state based
+		// on its name or current map.  This retains the original HPL wave
+		// controller's physics contract for every level.
+
 		//quick fix for oscillation
 		if(pBody->GetJointNum()>0 && pBody->GetJoint(0)->GetLimitAutoSleep()) continue;
 

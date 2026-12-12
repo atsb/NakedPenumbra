@@ -16,18 +16,18 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/RendererPostEffects.h"
-#include "graphics/Texture.h"
-#include "scene/Scene.h"
-#include "system/LowLevelSystem.h"
-#include "graphics/LowLevelGraphics.h"
-#include "graphics/GPUProgram.h"
-#include "resources/LowLevelResources.h"
-#include "math/Math.h"
-#include "resources/Resources.h"
-#include "resources/GpuProgramManager.h"
-#include "graphics/RenderList.h"
-#include "graphics/Renderer3D.h"
+#include "Graphics/RendererPostEffects.h"
+#include "Graphics/Texture.h"
+#include "Scene/Scene.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Graphics/GPUProgram.h"
+#include "Resources/LowLevelResources.h"
+#include "Math/Math.h"
+#include "Resources/Resources.h"
+#include "Resources/GpuProgramManager.h"
+#include "Graphics/RenderList.h"
+#include "Graphics/Renderer3D.h"
 
 namespace hpl {
 
@@ -232,6 +232,95 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	bool cRendererPostEffects::EnsureScreenBuffersMatchSize()
+	{
+		const cVector2f vNewSize = mpLowLevelGraphics->GetScreenSize();
+		const int lWidth = (int)vNewSize.x;
+		const int lHeight = (int)vNewSize.y;
+		if(lWidth <= 0 || lHeight <= 0) return false;
+
+		bool bBuffersMatch = true;
+		for(int i=0; i<2; ++i)
+		{
+			if(mpScreenBuffer[i] == NULL ||
+				mpScreenBuffer[i]->GetWidth() != (unsigned int)lWidth ||
+				mpScreenBuffer[i]->GetHeight() != (unsigned int)lHeight)
+			{
+				bBuffersMatch = false;
+				break;
+			}
+		}
+
+		mvScreenSize = vNewSize;
+		if(bBuffersMatch) return true;
+		if(mpLowLevelGraphics->GetCaps(eGraphicCaps_TextureTargetRectangle) == 0)
+			return false;
+
+		/* SDL3 mode changes can resize the drawable without reconstructing the
+		   renderer. Bloom, motion blur, image trail and refraction all sample these
+		   rectangle textures in drawable-pixel coordinates, so both buffers must
+		   be exactly the drawable size. Resize before Renderer3D starts its scene
+		   pass; otherwise replacing one during transparent/refraction rendering
+		   can invalidate that pass's cached texture bindings. */
+		mpLowLevelGraphics->SetTexture(0, NULL);
+		mpLowLevelGraphics->SetTexture(1, NULL);
+		mpLowLevelGraphics->SetActiveTextureUnit(0);
+
+		iTexture* pNewBuffers[2] = { NULL, NULL };
+		for(int i=0; i<2; ++i)
+		{
+			pNewBuffers[i] = mpLowLevelGraphics->CreateTexture(
+				cVector2l(lWidth, lHeight), 32, cColor(0,0,0,0), false,
+				eTextureType_Normal, eTextureTarget_Rect);
+			if(pNewBuffers[i] == NULL)
+			{
+				Error("Couldn't recreate post-effect screen buffer (%d x %d) after a resolution change!\n", lWidth, lHeight);
+				for(int j=0; j<2; ++j)
+					if(pNewBuffers[j]) hplDelete(pNewBuffers[j]);
+				return false;
+			}
+			pNewBuffers[i]->SetWrapS(eTextureWrap_ClampToEdge);
+			pNewBuffers[i]->SetWrapT(eTextureWrap_ClampToEdge);
+		}
+
+		for(int i=0; i<2; ++i)
+		{
+			if(mpScreenBuffer[i]) hplDelete(mpScreenBuffer[i]);
+			mpScreenBuffer[i] = pNewBuffers[i];
+		}
+
+		/* Texture creation may leave a temporary texture bound. Bring the
+		   low-level GL cache back into a known state before scene rendering. */
+		mpLowLevelGraphics->SetTexture(0, NULL);
+		mpLowLevelGraphics->SetTexture(1, NULL);
+		mpLowLevelGraphics->SetActiveTextureUnit(0);
+
+		mImageTrailData.mlCurrentBuffer = 0;
+		if(mImageTrailData.mbActive) mImageTrailData.mbFirstPass = true;
+		mbMotionBlurFirstTime = true;
+		Log(" Recreated post-effect screen buffers for drawable size %d x %d\n", lWidth, lHeight);
+		return true;
+	}
+
+	//-----------------------------------------------------------------------
+
+	iTexture* cRendererPostEffects::GetScreenBuffer(int alNum)
+	{
+		if(alNum < 0 || alNum >= 2) return NULL;
+		if(!EnsureScreenBuffersMatchSize()) return NULL;
+		return mpScreenBuffer[alNum];
+	}
+
+	//-----------------------------------------------------------------------
+
+	iTexture* cRendererPostEffects::GetFreeScreenTexture()
+	{
+		if(!EnsureScreenBuffersMatchSize()) return NULL;
+		return mpScreenBuffer[mImageTrailData.mlCurrentBuffer==0?1:0];
+	}
+
+	//-----------------------------------------------------------------------
+
 	void cRendererPostEffects::SetBloomActive(bool abX)
 	{
 		mbBloomActive = abX;
@@ -249,6 +338,10 @@ namespace hpl {
 
 	void cRendererPostEffects::Render()
 	{
+		/* Refresh capture targets before any post effect samples them. SDL3's
+           Alt+Enter/window-resize path updates the drawable size, unlike the
+           original SDL1 mode switch which rebuilt graphics resources. */
+		if(!EnsureScreenBuffersMatchSize()) return;
 		if(mpScreenBuffer[0] == NULL || mpScreenBuffer[1] == NULL) return;
 		if(!mpLowLevelGraphics->GetCaps(eGraphicCaps_TextureTargetRectangle)) return;
 
@@ -258,8 +351,6 @@ namespace hpl {
 		{
 			return;
 		}
-
-		mvScreenSize = mpLowLevelGraphics->GetScreenSize();
 
 		RenderDepthOfField();
 		RenderMotionBlur();
@@ -338,7 +429,9 @@ namespace hpl {
 		{
 			mpBlurVP->SetFloat("xOffset",0);
 			mpBlurVP->SetFloat("yOffset",1);
-			mpBlurVP->SetFloat("amount",(1 / pLowLevel->GetScreenSize().x) * afBlurAmount);
+            /* The vertical pass samples a normalized 2D intermediate texture.
+               Use its height for a texel-sized offset; screen width is unrelated. */
+			mpBlurVP->SetFloat("amount",(vBlurSize.y > 0 ? (1.0f / (float)vBlurSize.y) : 0.0f) * afBlurAmount);
 
 			mpBlurRectFP->UnBind();
 			mpBlur2dFP->Bind();
@@ -637,6 +730,15 @@ namespace hpl {
 
 		iTexture *pScreenTexture = mpScreenBuffer[mImageTrailData.mlCurrentBuffer==0?1:0];
 
+        /* A previous transparent scene material can leave GL_ALPHA_TEST enabled
+           at >= 0.6. The original Cg bloom shader wrote RGB only; the first GLSL
+           translation initialized alpha to zero, so the full-screen composite
+           could be rejected completely. Normalize state before both blur passes
+           and the final bloom draw, not merely immediately before the composite. */
+        mpLowLevelGraphics->SetAlphaTestActive(false);
+        mpLowLevelGraphics->SetBlendActive(false);
+        mpLowLevelGraphics->SetColorWriteActive(true, true, true, true);
+
 		//Copy screen to texture
 		mpLowLevelGraphics->CopyContextToTexure(pScreenTexture,0,
 												cVector2l((int)mvScreenSize.x,(int)mvScreenSize.y));
@@ -664,6 +766,10 @@ namespace hpl {
 		mpLowLevelGraphics->SetTexture(0,mpBloomBlurTexture);
 		mpLowLevelGraphics->SetTexture(1,pScreenTexture);
 
+        /* Cg's oColor.xyz assignment leaves destination alpha untouched. Keep
+           that contract while the GLSL stage emits a defined alpha value. */
+        mpLowLevelGraphics->SetColorWriteActive(true, true, true, false);
+
 		//Draw
 		{
 			tVector3fVec vUvVec; vUvVec.resize(4);
@@ -681,6 +787,9 @@ namespace hpl {
 
 			mpLowLevelGraphics->DrawQuadMultiTex(mvTexRectVtx, vUvVec);
 		}
+
+        // Restore RGBA writes for subsequent effects and GUI rendering.
+        mpLowLevelGraphics->SetColorWriteActive(true, true, true, true);
 
 		mpBloomVP->UnBind();
 		mpBloomFP->UnBind();

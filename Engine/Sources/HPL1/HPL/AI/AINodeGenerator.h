@@ -19,11 +19,11 @@
 #ifndef HPL_AI_NODE_GENERATOR_H
 #define HPL_AI_NODE_GENERATOR_H
 
-#include "system/SystemTypes.h"
-#include "game/EngineTypes.h"
+#include "System/SystemTypes.h"
+#include "Game/EngineTypes.h"
 
-#include "physics/PhysicsWorld.h"
-#include "scene/World3D.h"
+#include "Physics/PhysicsWorld.h"
+#include "Scene/World3D.h"
 
 namespace hpl {
 

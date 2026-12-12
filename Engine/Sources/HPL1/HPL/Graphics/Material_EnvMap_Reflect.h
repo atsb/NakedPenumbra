@@ -19,7 +19,7 @@
 #ifndef HPL_MATERIAL_ENVMAP_REFLECT_H
 #define HPL_MATERIAL_ENVMAP_REFLECT_H
 
-#include "graphics/Material.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

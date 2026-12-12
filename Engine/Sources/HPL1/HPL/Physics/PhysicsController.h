@@ -19,11 +19,11 @@
 #ifndef HPL_PHYSICS_CONTROLLER_H
 #define HPL_PHYSICS_CONTROLLER_H
 
-#include "math/MathTypes.h"
-#include "math/PidController.h"
-#include "math/Spring.h"
+#include "Math/MathTypes.h"
+#include "Math/PidController.h"
+#include "Math/Spring.h"
 
-#include "game/SaveGame.h"
+#include "Game/SaveGame.h"
 
 namespace hpl {
 

@@ -22,14 +22,15 @@
 #include <map>
 #include <list>
 
-#include "system/SystemTypes.h"
-#include "game/Updateable.h"
-#include "input/InputTypes.h"
+#include "System/SystemTypes.h"
+#include "Game/Updateable.h"
+#include "Input/InputTypes.h"
 
 namespace hpl {
 
 	class iKeyboard;
 	class iMouse;
+	class iGamepad;
 	class iLowLevelInput;
 	class iInputDevice;
 	class iAction;
@@ -59,6 +60,12 @@ namespace hpl {
 		 * \param *apAction The action to add.
 		 */
 		void AddAction(iAction *apAction);
+
+		/**
+		 * Add a secondary (e.g. gamepad) action binding for an action name.
+		 * Any existing secondary binding for the same name is replaced.
+		 */
+		void AddSecondaryAction(iAction *apAction);
 
 		/**
 		 * Check if an action is triggered.
@@ -100,6 +107,12 @@ namespace hpl {
 		iMouse * GetMouse();
 
 		/**
+		*
+		* \return currently used gamepad
+		*/
+		iGamepad * GetGamepad();
+
+		/**
 		* Get action from map.
 		* \param asName name of action.
 		* \return Pointer to action, if not found NULL.
@@ -107,10 +120,20 @@ namespace hpl {
 		iAction* GetAction(tString asName);
 
 		/**
+		* Get secondary (gamepad) action from map.
+		*/
+		iAction* GetSecondaryAction(tString asName);
+
+		/**
 		 * Destroys an action if it exists.
 		 * \param asName
 		 */
 		void DestroyAction(tString asName);
+
+		/**
+		 * Destroys a secondary action if it exists.
+		 */
+		void DestroySecondaryAction(tString asName);
 
 		/**
 		 * Checks if any input is given.
@@ -125,18 +148,26 @@ namespace hpl {
 		 */
 		iAction* InputToAction(const tString &asName);
 
+		/**
+		 * Creates a secondary gamepad action from the currently pressed gamepad button.
+		 * Any existing secondary action with the same name is destroyed.
+		 */
+		iAction* GamepadInputToSecondaryAction(const tString &asName);
+
 		iLowLevelInput* GetLowLevel(){ return mpLowLevelInput;}
 
 	private:
 
 
 		tActionMap m_mapActions;
+		tActionMap m_mapSecondaryActions;
 		tInputDeviceList mlstInputDevices;
 
 		iLowLevelInput *mpLowLevelInput;
 
 		iMouse* mpMouse;
 		iKeyboard* mpKeyboard;
+		iGamepad* mpGamepad;
 	};
 };
 

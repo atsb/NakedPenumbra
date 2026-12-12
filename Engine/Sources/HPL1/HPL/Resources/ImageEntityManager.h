@@ -19,7 +19,7 @@
 #ifndef HPL_IMAGE_ENTITY_MANAGER_H
 #define HPL_IMAGE_ENTITY_MANAGER_H
 
-#include "resources/ResourceManager.h"
+#include "Resources/ResourceManager.h"
 
 namespace hpl {
 

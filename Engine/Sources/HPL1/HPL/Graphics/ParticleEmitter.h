@@ -22,11 +22,11 @@
 #include <vector>
 #include <map>
 #include <list>
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "graphics/Material.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

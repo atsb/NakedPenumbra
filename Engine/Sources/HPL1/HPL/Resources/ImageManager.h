@@ -19,8 +19,8 @@
 #ifndef HPL_IMAGEMANAGER_H
 #define HPL_IMAGEMANAGER_H
 
-#include "resources/ResourceManager.h"
-#include "math/MathTypes.h"
+#include "Resources/ResourceManager.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

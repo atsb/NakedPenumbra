@@ -19,9 +19,9 @@
 #ifndef HPL_ENTITY_H
 #define HPL_ENTITY_H
 
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "game/SaveGame.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Game/SaveGame.h"
 
 namespace hpl {
 

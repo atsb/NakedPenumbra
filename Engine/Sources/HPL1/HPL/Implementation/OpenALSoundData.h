@@ -19,7 +19,7 @@
 #ifndef HPL_OPENAL_SOUND_DATA_H
 #define HPL_OPENAL_SOUND_DATA_H
 
-#include "sound/SoundData.h"
+#include "Sound/SoundData.h"
 
 #include "OAL_Funcs.h"
 

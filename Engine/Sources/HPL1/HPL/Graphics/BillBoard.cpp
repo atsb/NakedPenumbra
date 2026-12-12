@@ -16,24 +16,24 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/BillBoard.h"
+#include "Graphics/BillBoard.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
-#include "resources/Resources.h"
-#include "resources/MaterialManager.h"
-#include "resources/FileSearcher.h"
-#include "graphics/VertexBuffer.h"
-#include "graphics/Material.h"
-#include "graphics/Graphics.h"
-#include "graphics/MeshCreator.h"
-#include "graphics/LowLevelGraphics.h"
-#include "scene/Camera3D.h"
-#include "scene/World3D.h"
-#include "scene/Scene.h"
-#include "math/Math.h"
+#include "Resources/Resources.h"
+#include "Resources/MaterialManager.h"
+#include "Resources/FileSearcher.h"
+#include "Graphics/VertexBuffer.h"
+#include "Graphics/Material.h"
+#include "Graphics/Graphics.h"
+#include "Graphics/MeshCreator.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Scene/Camera3D.h"
+#include "Scene/World3D.h"
+#include "Scene/Scene.h"
+#include "Math/Math.h"
 
-#include "game/Game.h"
+#include "Game/Game.h"
 
 namespace hpl {
 
@@ -97,6 +97,7 @@ namespace hpl {
 		mpVtxBuffer->Compile(eVertexCompileFlag_CreateTangents);
 
 		mbIsHalo = false;
+		mbBoatWindowHaloDiagnostic = false;
 		mbHaloSourceIsParent = false;
 		mvHaloSourceSize = 1;
 
@@ -270,6 +271,21 @@ namespace hpl {
 			}
 		}
 		SetHaloAlpha(fAlpha);
+		if(mbBoatWindowHaloDiagnostic)
+		{
+			// Bound this to the first 24 records across the two window halos.
+			// It distinguishes a missing occlusion result from a valid zero-alpha result.
+			static int slBoatWindowHaloTraceBudget = 24;
+			if(slBoatWindowHaloTraceBudget > 0)
+			{
+				Log("Boat-window halo '%s': queryVisible=%d queryMax=%d alpha=%.4f renderCount=%d lastRenderCount=%d\n",
+					msName.c_str(),
+					mQueryObject.mpQuery ? mQueryObject.mpQuery->GetSampleCount() : -1,
+					mMaxQueryObject.mpQuery ? mMaxQueryObject.mpQuery->GetSampleCount() : -1,
+					mfHaloAlpha, apRenderList->GetRenderCount(), apRenderList->GetLastRenderCount());
+				--slBoatWindowHaloTraceBudget;
+			}
+		}
 		mlLastRenderCount = apRenderList->GetRenderCount();
 
 		////////////////////////
@@ -390,7 +406,15 @@ namespace hpl {
 	void cBillboard::LoadXMLProperties(const tString asFile)
 	{
 		tString sNewFile = cString::SetFileExt(asFile,"bnt");
+		tString sLowerFile = cString::ToLowerCase(sNewFile);
+		mbBoatWindowHaloDiagnostic = (sLowerFile == "boat_window_halo.bnt");
+		bool bBoatWindowBillboardDiagnostic = mbBoatWindowHaloDiagnostic || (sLowerFile == "boat_window_lightray.bnt");
 		tString sPath = mpFileSearcher->GetFilePath(sNewFile);
+		if(bBoatWindowBillboardDiagnostic)
+		{
+			if(sPath != "") Log("Boat-window billboard sidecar found: '%s'\n", sPath.c_str());
+			else Warning("Boat-window billboard sidecar '%s' was not found in configured resource paths.\n", sNewFile.c_str());
+		}
 		if(sPath != "")
 		{
 			TiXmlDocument *pDoc = hplNew( TiXmlDocument, (sPath.c_str()) );
@@ -410,6 +434,8 @@ namespace hpl {
 					//Halo stuff
 					bool bIsHalo = cString::ToBool(pMainElem->Attribute("IsHalo"),false);
 					SetIsHalo(bIsHalo);
+					if(mbBoatWindowHaloDiagnostic)
+						Log("Boat-window halo config: IsHalo=%d Material='%s'\n", bIsHalo ? 1 : 0, sMaterial.c_str());
 
 					if(bIsHalo)
 					{
@@ -431,6 +457,8 @@ namespace hpl {
 					if(pMat)
 					{
 						SetMaterial(pMat);
+						if(bBoatWindowBillboardDiagnostic)
+							Log("Boat-window billboard material loaded: '%s'\n", pMat->GetName().c_str());
 					}
 					else
 					{

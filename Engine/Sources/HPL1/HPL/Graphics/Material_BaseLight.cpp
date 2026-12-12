@@ -16,18 +16,18 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Material_BaseLight.h"
-#include "graphics/Renderer2D.h"
-#include "scene/Light.h"
-#include "scene/Camera.h"
-#include "resources/GpuProgramManager.h"
-#include "resources/TextureManager.h"
-#include "graphics/GPUProgram.h"
-#include "math/Math.h"
-#include "system/String.h"
-#include "scene/Light3DSpot.h"
-#include "graphics/Renderer3D.h"
-#include "scene/PortalContainer.h"
+#include "Graphics/Material_BaseLight.h"
+#include "Graphics/Renderer2D.h"
+#include "Scene/Light.h"
+#include "Scene/Camera.h"
+#include "Resources/GpuProgramManager.h"
+#include "Resources/TextureManager.h"
+#include "Graphics/GPUProgram.h"
+#include "Math/Math.h"
+#include "System/String.h"
+#include "Scene/Light3DSpot.h"
+#include "Graphics/Renderer3D.h"
+#include "Scene/PortalContainer.h"
 
 namespace hpl {
 
@@ -42,10 +42,27 @@ namespace hpl {
 	public:
 		void Setup(iGpuProgram *apProgram,cRenderSettings* apRenderSettings)
 		{
+			cColor ambient = apRenderSettings->mAmbientColor;
 			if(apRenderSettings->mpSector)
-				apProgram->SetColor3f("ambientColor",apRenderSettings->mAmbientColor * apRenderSettings->mpSector->GetAmbientColor());
-			else
-				apProgram->SetColor3f("ambientColor",apRenderSettings->mAmbientColor);
+				ambient = ambient * apRenderSettings->mpSector->GetAmbientColor();
+
+			/* Log the first real ambient-pass input. This is deliberately
+               diagnostic only: do not silently invent ambient energy when a map
+               explicitly asks for a dark sector. It makes a missing/zero light
+               input distinguishable from a broken shader or texture binding. */
+			static bool sbLoggedFirstAmbientInput = false;
+			if(!sbLoggedFirstAmbientInput)
+			{
+				Log("GLSL ambient pass input: global=(%.3f, %.3f, %.3f), sector=%s, final=(%.3f, %.3f, %.3f)\n",
+					apRenderSettings->mAmbientColor.r,
+					apRenderSettings->mAmbientColor.g,
+					apRenderSettings->mAmbientColor.b,
+					apRenderSettings->mpSector ? "present" : "none",
+					ambient.r, ambient.g, ambient.b);
+				sbLoggedFirstAmbientInput = true;
+			}
+
+			apProgram->SetColor3f("ambientColor",ambient);
 		}
 	};
 

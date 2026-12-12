@@ -20,9 +20,9 @@
 #define HPL_MESH2D_H
 
 #include <vector>
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 	class cMesh2DEdge

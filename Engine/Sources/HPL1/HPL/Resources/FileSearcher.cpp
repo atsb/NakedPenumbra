@@ -16,10 +16,10 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/FileSearcher.h"
-#include "system/String.h"
-#include "resources/LowLevelResources.h"
-#include "system/LowLevelSystem.h"
+#include "Resources/FileSearcher.h"
+#include "System/String.h"
+#include "Resources/LowLevelResources.h"
+#include "System/LowLevelSystem.h"
 
 
 namespace hpl {

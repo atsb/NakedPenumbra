@@ -22,8 +22,8 @@
 #include <vector>
 #include <map>
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

@@ -19,10 +19,10 @@
 #ifndef HPL_AI_NODE_CONTAINER_H
 #define HPL_AI_NODE_CONTAINER_H
 
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
 
-#include "physics/PhysicsWorld.h"
+#include "Physics/PhysicsWorld.h"
 
 namespace hpl {
 

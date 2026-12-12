@@ -19,7 +19,7 @@
 #ifndef HPL_MATERIAL_FONTNORMAL_H
 #define HPL_MATERIAL_FONTNORMAL_H
 
-#include "graphics/Material.h"
+#include "Graphics/Material.h"
 
 
 namespace hpl {

@@ -19,7 +19,7 @@
 #ifndef HPL_PHYSICS_CONTROLLER_NEWTON_H
 #define HPL_PHYSICS_CONTROLLER_NEWTON_H
 
-#include "physics/PhysicsController.h"
+#include "Physics/PhysicsController.h"
 
 namespace hpl {
 

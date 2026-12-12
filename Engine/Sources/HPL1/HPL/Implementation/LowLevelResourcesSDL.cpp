@@ -17,23 +17,25 @@
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
 #ifdef WIN32
-#pragma comment(lib, "SDL_image.lib")
+#ifndef PENUMBRA_CMAKE_BUILD
+#pragma comment(lib, "SDL3_image.lib")
+#endif
 #endif
 
-#include "implementation/LowLevelResourcesSDL.h"
-#include "implementation/SDLBitmap2D.h"
-#include "implementation/MeshLoaderMSH.h"
-#include "implementation/MeshLoaderCollada.h"
+#include "Implementation/LowLevelResourcesSDL.h"
+#include "Implementation/SDLBitmap2D.h"
+#include "Implementation/MeshLoaderMSH.h"
+#include "Implementation/MeshLoaderCollada.h"
 #ifdef INCLUDE_THEORA
-#include "implementation/VideoStreamTheora.h"
+#include "Implementation/VideoStreamTheora.h"
 #endif
-#include "implementation/Platform.h"
-#include "system/String.h"
+#include "Implementation/Platform.h"
+#include "System/String.h"
 
-#include "SDL/SDL.h"
-#include "SDL/SDL_image.h"
-#include "resources/MeshLoaderHandler.h"
-#include "resources/VideoManager.h"
+#include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
+#include "Resources/MeshLoaderHandler.h"
+#include "Resources/VideoManager.h"
 
 namespace hpl {
 
@@ -76,38 +78,12 @@ namespace hpl {
 			asFilePath = cString::SetFileExt(asFilePath,asType);
 
 		tType = cString::GetFileExt(asFilePath);
-		SDL_Surface* pSurface = NULL;
+		SDL_Surface* pLoadedSurface = IMG_Load(asFilePath.c_str());
+		if (pLoadedSurface == NULL) return NULL;
 
-		if (tType=="bmp") {
-			#if SDL_BYTEORDER == SDL_BIG_ENDIAN
-			SDL_PixelFormat RGBAFormat;
-			RGBAFormat.palette = 0; RGBAFormat.colorkey = 0; RGBAFormat.alpha = 0;
-			RGBAFormat.BitsPerPixel = 32; RGBAFormat.BytesPerPixel = 4;
-
-			RGBAFormat.Rmask = 0xFF000000; RGBAFormat.Rshift = 0; RGBAFormat.Rloss = 0;
-			RGBAFormat.Gmask = 0x00FF0000; RGBAFormat.Gshift = 8; RGBAFormat.Gloss = 0;
-			RGBAFormat.Bmask = 0x0000FF00; RGBAFormat.Bshift = 16; RGBAFormat.Bloss = 0;
-			RGBAFormat.Amask = 0x000000FF; RGBAFormat.Ashift = 24; RGBAFormat.Aloss = 0;
-
-			SDL_Surface* orig = NULL;
-			orig = IMG_Load(asFilePath.c_str());
-
-			if(orig==NULL){
-				//Error handling stuff?
-				return NULL;
-			}
-			pSurface = SDL_ConvertSurface(orig, &RGBAFormat, SDL_SWSURFACE);
-			SDL_FreeSurface(orig);
-			#else
-			pSurface = IMG_Load(asFilePath.c_str());
-			#endif
-		} else {
-			pSurface= IMG_Load(asFilePath.c_str());
-		}
-		if(pSurface==NULL){
-			//Error handling stuff?
-			return NULL;
-		}
+		SDL_Surface* pSurface = SDL_ConvertSurface(pLoadedSurface, SDL_PIXELFORMAT_RGBA32);
+		SDL_DestroySurface(pLoadedSurface);
+		if (pSurface == NULL) return NULL;
 
 		iBitmap2D* pBmp = mpLowLevelGraphics->CreateBitmap2DFromSurface(pSurface,
 													cString::GetFileExt(asFilePath));

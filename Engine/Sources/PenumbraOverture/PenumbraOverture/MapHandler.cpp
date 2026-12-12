@@ -41,6 +41,8 @@
 #include "GameMessageHandler.h"
 #include "Inventory.h"
 #include "MapLoadText.h"
+#include "StartupTrace.h"
+#include <cmath>
 
 //////////////////////////////////////////////////////////////////////////
 // WORLD CACHE
@@ -325,6 +327,7 @@ cMapHandler::~cMapHandler(void)
 
 bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 {
+    PenumbraStartupTrace("MAP Load begin requested='%s' pos='%s' current='%s'\n", asFile.c_str(), asStartPos.c_str(), msCurrentMap.c_str());
 	tString sMapName = cString::ToLowerCase(cString::SetFileExt(asFile,""));
 	cWorld3D *pWorld=NULL;
 	cWorld3D *pLastMap = NULL;
@@ -362,7 +365,9 @@ bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 				pEntity->OnWorldExit();
 			}
 
+            PenumbraStartupTrace("MAP old world OnExit begin\n");
 			mpScene->GetWorld3D()->GetScript()->Run("OnExit()");
+            PenumbraStartupTrace("MAP old world OnExit returned\n");
 			
 			pLastMap = mpScene->GetWorld3D();
 		}
@@ -395,9 +400,11 @@ bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 		mpInit->mpGame->GetGraphics()->GetRenderer3D()->SetFogActive(false);
 
 		//Remove all current objects
+        PenumbraStartupTrace("MAP DestroyAll begin\n");
 		mpInit->mbDestroyGraphics =false;
 		DestroyAll();
 		mpInit->mbDestroyGraphics =true;
+        PenumbraStartupTrace("MAP DestroyAll returned\n");
 		
 		//Destroy all sound entities on previous map.
 		if(mpScene->GetWorld3D())
@@ -421,6 +428,7 @@ bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 		//Load 
 		if(mpScene->HasLoadedWorld(asFile))
 		{
+            PenumbraStartupTrace("MAP LoadWorld3D cached-load begin file='%s'\n", asFile.c_str());
 			//Log("-------- Loaded NOT first time! ----------------\n");
 			pWorld = mpScene->LoadWorld3D(asFile,true,	eWorldLoadFlag_NoGameEntities);
 														//eWorldLoadFlag_NoLights | 
@@ -430,23 +438,32 @@ bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 			if(pWorld)
 				mpScene->SetWorld3D(pWorld);
 			else {
+                PenumbraStartupTrace("MAP cached-load failed file='%s'\n", asFile.c_str());
 				Error("Couldn't load map '%s'\n",asFile.c_str());	
 				return false;
 			}
+            PenumbraStartupTrace("MAP save-data load begin map='%s'\n", msCurrentMap.c_str());
 			mpInit->mpSaveHandler->LoadData(msCurrentMap);
+            PenumbraStartupTrace("MAP save-data load returned\n");
 			mpInit->mpGame->GetResources()->GetSoundManager()->DestroyUnused(mpInit->mlMaxSoundDataNum);
 			mpInit->mpGame->GetResources()->GetParticleManager()->DestroyUnused(mpInit->mlMaxPSDataNum);
 		}
 		else
 		{
+            PenumbraStartupTrace("MAP LoadWorld3D first-load begin file='%s'\n", asFile.c_str());
 			//Log("-------- FIRST TIME first time! ----------------\n");
 			pWorld = mpScene->LoadWorld3D(asFile,true,0);
+            PenumbraStartupTrace("MAP LoadWorld3D first-load returned world=%p\n", static_cast<void*>(pWorld));
+            PenumbraStartupTrace("MAP cleanup unused sounds begin\n");
 			mpInit->mpGame->GetResources()->GetSoundManager()->DestroyUnused(mpInit->mlMaxSoundDataNum);
+            PenumbraStartupTrace("MAP cleanup unused sounds returned; unused particles begin\n");
 			mpInit->mpGame->GetResources()->GetParticleManager()->DestroyUnused(mpInit->mlMaxPSDataNum);
+            PenumbraStartupTrace("MAP cleanup unused particles returned\n");
 			
 			if(pWorld)
 				mpScene->SetWorld3D(pWorld);
 			else {
+                PenumbraStartupTrace("MAP first-load failed file='%s'\n", asFile.c_str());
 				Error("Couldn't load map '%s'\n",asFile.c_str());	
 				return false;
 			}
@@ -455,35 +472,53 @@ bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 
 		///////////////////////////
 		//Add to cache
+        PenumbraStartupTrace("MAP world-cache DecResources begin\n");
 		mpWorldCache->DecResources();
+        PenumbraStartupTrace("MAP world-cache DecResources returned; AddResources begin\n");
         mpWorldCache->AddResources();
+        PenumbraStartupTrace("MAP world-cache AddResources returned\n");
 		
 		///////////////////////////
 		//Destroy old map
 		if(pLastMap)
 		{
+            PenumbraStartupTrace("MAP destroy previous world begin\n");
 			mpScene->DestroyWorld3D(pLastMap);
+            PenumbraStartupTrace("MAP destroy previous world returned\n");
 		}
 
 		fTimeSinceVisit = AddLoadedMap(pWorld);
+        PenumbraStartupTrace("MAP AddLoadedMap returned since_visit=%g\n", fTimeSinceVisit);
 
+        PenumbraStartupTrace("MAP SetMaxTimeStep begin value=%g\n", mpInit->mfMaxPhysicsTimeStep);
 		pWorld->GetPhysicsWorld()->SetMaxTimeStep(mpInit->mfMaxPhysicsTimeStep);
+        PenumbraStartupTrace("MAP SetMaxTimeStep returned\n");
 
 		//OnMapLoad for all entities
 		tGameEntityMapIt GIt = m_mapGameEntities.begin();
+        size_t worldLoadEntityIndex = 0;
 		for(; GIt != m_mapGameEntities.end(); ++GIt)
 		{
 			iGameEntity *pEntity = GIt->second;
-
+            PenumbraStartupTrace("MAP entity OnWorldLoad begin idx=%zu ptr=%p\n", worldLoadEntityIndex, static_cast<void*>(pEntity));
 			pEntity->OnWorldLoad();
+            PenumbraStartupTrace("MAP entity OnWorldLoad returned idx=%zu\n", worldLoadEntityIndex);
+            ++worldLoadEntityIndex;
 		}
+        PenumbraStartupTrace("MAP entity OnWorldLoad all complete count=%zu\n", worldLoadEntityIndex);
 
 		//OnMapLoad for player
+        PenumbraStartupTrace("MAP player OnWorldLoad begin\n");
 		mpInit->mpPlayer->OnWorldLoad();
+        PenumbraStartupTrace("MAP player OnWorldLoad returned\n");
 
+        PenumbraStartupTrace("MAP player-hands OnWorldLoad begin\n");
 		mpInit->mpPlayerHands->OnWorldLoad();
+        PenumbraStartupTrace("MAP player-hands OnWorldLoad returned\n");
 
+        PenumbraStartupTrace("MAP music handler OnWorldLoad begin\n");
 		mpInit->mpMusicHandler->OnWorldLoad();
+        PenumbraStartupTrace("MAP music handler OnWorldLoad returned\n");
 
 		if(bFirstTime)
 		{
@@ -491,7 +526,9 @@ bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 			msMapGameName = cString::To16Char(cString::SetFileExt(asFile,""));
 
 			//Init script
+            PenumbraStartupTrace("MAP world OnStart begin\n");
 			if(pWorld->GetScript()) pWorld->GetScript()->Run("OnStart()");
+            PenumbraStartupTrace("MAP world OnStart returned\n");
 		}
 	}
 	else
@@ -508,34 +545,55 @@ bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 	}
 
 	mpInit->mpPlayer->SetStartPos(asStartPos);
+	if(mpInit->mpPlayer->GetCharacterBody() && mpInit->mpPlayer->GetCamera())
+	{
+		const cVector3f vBodyPos = mpInit->mpPlayer->GetCharacterBody()->GetPosition();
+		const cVector3f vCameraPos = mpInit->mpPlayer->GetCamera()->GetPosition();
+		PenumbraStartupTrace("MAP player placed start='%s' body=(%.4f,%.4f,%.4f) camera=(%.4f,%.4f,%.4f)\n",
+			asStartPos.c_str(), vBodyPos.x, vBodyPos.y, vBodyPos.z, vCameraPos.x, vCameraPos.y, vCameraPos.z);
+	}
 
 	//Run global script
 	if(mpInit->mpGlobalScript)
 	{
-		if(bFirstTime) mpInit->mpGlobalScript->Run("OnMapStart()");
+        if (bFirstTime) {
+            PenumbraStartupTrace("MAP global OnMapStart begin\n");
+            mpInit->mpGlobalScript->Run("OnMapStart()");
+            PenumbraStartupTrace("MAP global OnMapStart returned\n");
+        }
+        PenumbraStartupTrace("MAP global OnMapLoad begin\n");
 		mpInit->mpGlobalScript->Run("OnMapLoad()");
+        PenumbraStartupTrace("MAP global OnMapLoad returned\n");
 	}
 	if(pWorld->GetScript())
 	{
+        PenumbraStartupTrace("MAP world OnLoad begin\n");
 		pWorld->GetScript()->Run("OnLoad()");
+        PenumbraStartupTrace("MAP world OnLoad returned\n");
 	}
 
 	
 	//After script has been run callback
 	tGameEntityMapIt GIt = m_mapGameEntities.begin();
+    size_t postLoadEntityIndex = 0;
 	for(; GIt != m_mapGameEntities.end(); ++GIt)
 	{
 		iGameEntity *pEntity = GIt->second;
-
+        PenumbraStartupTrace("MAP entity OnPostLoadScripts begin idx=%zu ptr=%p\n", postLoadEntityIndex, static_cast<void*>(pEntity));
 		pEntity->OnPostLoadScripts();
+        PenumbraStartupTrace("MAP entity OnPostLoadScripts returned idx=%zu\n", postLoadEntityIndex);
+        ++postLoadEntityIndex;
 	}
+    PenumbraStartupTrace("MAP entity OnPostLoadScripts all complete count=%zu\n", postLoadEntityIndex);
 
 	//Log("After load and before preupdate:\n");
 
 	unsigned long lTime = mpInit->mpGame->GetSystem()->GetLowLevel()->GetTime() - lStartTime;
 	Log("Loading map '%s' took: %d ms\n",pWorld->GetFileName().c_str(),lTime);
 	
+    PenumbraStartupTrace("MAP PreUpdate begin since_visit=%g\n", fTimeSinceVisit);
 	PreUpdate(fTimeSinceVisit);
+    PenumbraStartupTrace("MAP PreUpdate returned\n");
 
 	mpInit->mpGame->ResetLogicTimer();
 
@@ -545,6 +603,7 @@ bool cMapHandler::Load(const tString &asFile,const tString& asStartPos)
 
 	//Set physics accuracy
 	pWorld->GetPhysicsWorld()->SetAccuracyLevel(mpInit->mPhysicsAccuracy);
+    PenumbraStartupTrace("MAP Load complete file='%s'\n", asFile.c_str());
 	
 	return true;
 }
@@ -1816,59 +1875,81 @@ void cMapHandler::RemoveLocalTimers()
 
 void cMapHandler::PreUpdate(double afTimeSinceVisit)
 {
-	cWorld3D* pWorld = mpScene->GetWorld3D();
-	iPhysicsWorld *pPhysicsWorld = pWorld->GetPhysicsWorld();
+    cWorld3D* pWorld = mpScene->GetWorld3D();
+    if (!pWorld) {
+        PenumbraStartupTrace("MAP PreUpdate aborted: world is null\n");
+        Error("MapHandler::PreUpdate called without a world.\n");
+        mbPreUpdating = false;
+        return;
+    }
+    iPhysicsWorld *pPhysicsWorld = pWorld->GetPhysicsWorld();
+    const float fPreUpdateStepSize = mpInit->mpGame->GetStepSize();
+    PenumbraStartupTrace("MAP PreUpdate begin map='%s' since_visit=%g step=%g\n",
+        pWorld->GetFileName().c_str(), afTimeSinceVisit, fPreUpdateStepSize);
+    if (!(fPreUpdateStepSize > 0.0f) || !std::isfinite(fPreUpdateStepSize)) {
+        PenumbraStartupTrace("MAP PreUpdate aborted: invalid logic step=%g\n", fPreUpdateStepSize);
+        Error("MapHandler::PreUpdate has invalid step %.9g.\n", fPreUpdateStepSize);
+        mbPreUpdating = false;
+        return;
+    }
+    mbPreUpdating = true;
+    const unsigned long lStart = mpInit->mpGame->GetSystem()->GetLowLevel()->GetTime();
 
-	mbPreUpdating = true;
+    if (pPhysicsWorld) {
+        PenumbraStartupTrace("MAP PreUpdate enabling physics bodies begin\n");
+        cPhysicsBodyIterator bodyIt = pPhysicsWorld->GetBodyIterator();
+        while (bodyIt.HasNext()) {
+            iPhysicsBody *pBody = bodyIt.Next();
+            if (pBody) pBody->SetEnabled(true);
+        }
+        PenumbraStartupTrace("MAP PreUpdate enabling physics bodies returned\n");
+    }
 
-	unsigned long lStart = mpInit->mpGame->GetSystem()->GetLowLevel()->GetTime();
+    if (afTimeSinceVisit == 0) {
+        PenumbraStartupTrace("MAP PreUpdate world warmup begin seconds=2 step=%g\n", fPreUpdateStepSize);
+        pWorld->PreUpdate(2.0f, fPreUpdateStepSize);
+        if(mpInit->mpPlayer && mpInit->mpPlayer->GetCharacterBody() && mpInit->mpPlayer->GetCamera())
+        {
+            const cVector3f vBodyPos = mpInit->mpPlayer->GetCharacterBody()->GetPosition();
+            const cVector3f vCameraPos = mpInit->mpPlayer->GetCamera()->GetPosition();
+            PenumbraStartupTrace("MAP PreUpdate world warmup returned body=(%.4f,%.4f,%.4f) camera=(%.4f,%.4f,%.4f)\n",
+                vBodyPos.x, vBodyPos.y, vBodyPos.z, vCameraPos.x, vCameraPos.y, vCameraPos.z);
+        }
+        else
+        {
+            PenumbraStartupTrace("MAP PreUpdate world warmup returned (player/camera unavailable)\n");
+        }
+    } else {
+        float fTime = static_cast<float>(afTimeSinceVisit);
+        if (fTime > 3.0f) fTime = 3.0f;
+        mpInit->mpGame->GetSound()->GetSoundHandler()->SetSilent(true);
+        unsigned int steps = 0;
+        const unsigned int maxSteps = static_cast<unsigned int>(std::ceil(fTime / fPreUpdateStepSize)) + 1U;
+        if (maxSteps > 10000U) {
+            PenumbraStartupTrace("MAP PreUpdate catch-up aborted: excessive steps=%u time=%g step=%g\n", maxSteps, fTime, fPreUpdateStepSize);
+            Error("MapHandler::PreUpdate catch-up would require %u steps; skipped.\n", maxSteps);
+            mpInit->mpGame->GetSound()->GetSoundHandler()->SetSilent(false);
+            mbPreUpdating = false;
+            return;
+        }
+        while (fTime > 0.0f && steps < maxSteps) {
+            pWorld->Update(fPreUpdateStepSize);
+            tGameEnemyListIt it = mlstGameEnemies.begin();
+            for (; it != mlstGameEnemies.end(); ++it) {
+                iGameEnemy *pEnemy = *it;
+                if (pEnemy) pEnemy->Update(fPreUpdateStepSize);
+            }
+            fTime -= fPreUpdateStepSize;
+            ++steps;
+        }
+        mpInit->mpGame->GetSound()->GetSoundHandler()->SetSilent(false);
+        PenumbraStartupTrace("MAP PreUpdate catch-up complete steps=%u remaining=%g\n", steps, fTime);
+    }
 
-	//Enable all physic bodies
-	cPhysicsBodyIterator bodyIt = pPhysicsWorld->GetBodyIterator();
-	while(bodyIt.HasNext())
-	{
-		iPhysicsBody *pBody = bodyIt.Next();
-		pBody->SetEnabled(true);
-	}
-	
-	//////////////////////////////////////
-	//Pre update game stuff
-	if(afTimeSinceVisit ==0)
-	{
-		pWorld->PreUpdate(2.0f, mpInit->mpGame->GetStepSize());
-	}
-	else
-	{
-		float fTime = (float)afTimeSinceVisit;
-		if(fTime > 3) fTime = 3;
-		float fStepSize = mpInit->mpGame->GetStepSize();
-        
-		mpInit->mpGame->GetSound()->GetSoundHandler()->SetSilent(true);
-
-		while(fTime>0)
-		{
-			//if(pWorld->GetPhysicsWorld()) pWorld->GetPhysicsWorld()->Update(fStepSize);
-			//pWorld->UpdateParticles(fStepSize);
-			pWorld->Update(fStepSize);
-
-			tGameEnemyListIt it = mlstGameEnemies.begin();
-			for(; it != mlstGameEnemies.end(); ++it)
-			{
-				iGameEnemy *pEnemy = *it;
-				pEnemy->Update(fStepSize);
-			}
-
-			fTime -= fStepSize;
-		}
-
-		mpInit->mpGame->GetSound()->GetSoundHandler()->SetSilent(false);
-	}
-
-	unsigned long lTime = mpInit->mpGame->GetSystem()->GetLowLevel()->GetTime() - lStart;
-
-	//Log("PREUPDATE time: %d\n",lTime);
-	
-	mbPreUpdating = false;
+    const unsigned long lTime = mpInit->mpGame->GetSystem()->GetLowLevel()->GetTime() - lStart;
+    Log("MapHandler::PreUpdate complete map='%s' elapsed_ms=%lu\n", pWorld->GetFileName().c_str(), lTime);
+    PenumbraStartupTrace("MAP PreUpdate complete map='%s' elapsed_ms=%lu\n", pWorld->GetFileName().c_str(), lTime);
+    mbPreUpdating = false;
 }
 
 //-----------------------------------------------------------------------

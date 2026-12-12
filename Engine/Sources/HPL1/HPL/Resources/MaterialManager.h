@@ -19,9 +19,9 @@
 #ifndef HPL_MATERIAL_MANAGER_H
 #define HPL_MATERIAL_MANAGER_H
 
-#include "resources/ResourceManager.h"
-#include "graphics/Texture.h"
-#include "graphics/Material.h"
+#include "Resources/ResourceManager.h"
+#include "Graphics/Texture.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

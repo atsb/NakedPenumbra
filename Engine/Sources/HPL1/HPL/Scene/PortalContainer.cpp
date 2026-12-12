@@ -16,16 +16,16 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/PortalContainer.h"
+#include "Scene/PortalContainer.h"
 
-#include "graphics/Renderable.h"
-#include "graphics/RenderList.h"
-#include "math/Frustum.h"
-#include "system/LowLevelSystem.h"
-#include "math/Math.h"
-#include "scene/Light3D.h"
+#include "Graphics/Renderable.h"
+#include "Graphics/RenderList.h"
+#include "Math/Frustum.h"
+#include "System/LowLevelSystem.h"
+#include "Math/Math.h"
+#include "Scene/Light3D.h"
 
-#include "scene/SectorVisibility.h"
+#include "Scene/SectorVisibility.h"
 
 namespace hpl {
 

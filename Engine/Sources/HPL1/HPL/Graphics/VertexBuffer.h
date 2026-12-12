@@ -19,10 +19,10 @@
 #ifndef HPL_VERTEXBUFFER_H
 #define HPL_VERTEXBUFFER_H
 
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "math/BoundingVolume.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/BoundingVolume.h"
 
 namespace hpl {
 

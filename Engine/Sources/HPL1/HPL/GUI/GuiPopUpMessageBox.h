@@ -19,7 +19,7 @@
 #ifndef HPL_GUI_POP_UP_MESSAGE_BOX_H
 #define HPL_GUI_POP_UP_MESSAGE_BOX_H
 
-#include "gui/GuiPopUp.h"
+#include "GUI/GuiPopUp.h"
 
 namespace hpl {
 

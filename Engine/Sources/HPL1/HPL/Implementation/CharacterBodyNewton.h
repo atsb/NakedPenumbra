@@ -19,7 +19,7 @@
 #ifndef HPL_CHARACTER_BODY_NEWTON_H
 #define HPL_CHARACTER_BODY_NEWTON_H
 
-#include "physics/CharacterBody.h"
+#include "Physics/CharacterBody.h"
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h>
 #endif

@@ -20,15 +20,13 @@
 //Use this to check for memory leaks!
 
 #ifdef WIN32
-#pragma comment(lib, "angelscript.lib")
 #define UNICODE
 #include <windows.h>
 #include <shlobj.h>
 #endif
 
 #ifndef WIN32
-// Include FLTK
-#include "FL/fl_ask.H"
+#include <unistd.h>
 #endif
 
 #define _UNICODE
@@ -41,17 +39,17 @@
 #include <fstream>
 #include <string>
 
-#include "implementation/LowLevelSystemSDL.h"
-#include "implementation/SqScript.h"
+#include "Implementation/LowLevelSystemSDL.h"
+#include "Implementation/SqScript.h"
 
-#include "SDL/SDL.h"
+#include <SDL3/SDL.h>
 
-#include "implementation/stdstring.h"
-#include "implementation/scriptstring.h"
+#include "Implementation/stdstring.h"
 
-#include "system/String.h"
+#include "System/String.h"
 
 #include <clocale>
+#include <cstring>
 #include <iostream>
 
 extern int hplMain(const hpl::tString &asCommandLine);
@@ -66,13 +64,41 @@ int WINAPI WinMain(	HINSTANCE hInstance,  HINSTANCE hPrevInstance,LPSTR	lpCmdLin
 int main(int argc, char *argv[])
 {
 	if(!std::setlocale(LC_CTYPE, "")) {
-		fprintf(stderr, "Can't set the specified locale! Check LANG, LC_CTYPE, LC_ALL.\n");
-		return 1;
+		if(!std::setlocale(LC_CTYPE, "C.UTF-8")) {
+			std::setlocale(LC_CTYPE, "C");
+		}
 	}
 
+#if defined(__APPLE__)
+	// Inside a macOS .app bundle, SDL_GetBasePath() returns ".../<App>.app/Contents/Resources/".
+	// Switch the working directory there so all relative game data lookups (resources.cfg,
+	// config/, core/, textures/, etc.) resolve inside Contents/Resources when launched from
+	// Finder, Dock, Spotlight, or `open PenumbraOverture.app`.
+	const char *pBasePath = SDL_GetBasePath();
+	if(pBasePath && pBasePath[0] != '\0') {
+		std::string sBasePath(pBasePath);
+		const std::string sBundleSuffix = "/Contents/Resources/";
+		bool bInsideBundle = sBasePath.size() >= sBundleSuffix.size() &&
+			sBasePath.compare(sBasePath.size() - sBundleSuffix.size(), sBundleSuffix.size(), sBundleSuffix) == 0;
+		if(bInsideBundle) {
+			(void)chdir(sBasePath.c_str());
+		} else {
+			struct stat st;
+			if(stat("core", &st) != 0 && stat("resources.cfg", &st) != 0) {
+				(void)chdir(sBasePath.c_str());
+			}
+		}
+	}
+#endif
 
 	hpl::tString cmdline = "";
 	for (int i=1; i < argc; i++) {
+#if defined(__APPLE__)
+		// Ignore macOS LaunchServices process serial number arguments (-psn_0_...).
+		if (strncmp(argv[i], "-psn_", 5) == 0) {
+			continue;
+		}
+#endif
 		if (cmdline.length()>0) {
 			cmdline.append(" ").append(argv[i]);
 		} else {
@@ -114,7 +140,7 @@ namespace hpl {
 
 		if(mpFile)
 		{
-			fprintf(mpFile, asMessage.c_str());
+			fputs(asMessage.c_str(), mpFile);
 			fflush(mpFile);
 		}
 	}
@@ -168,11 +194,7 @@ namespace hpl {
 		mpScriptOutput = hplNew( cScriptOutput, () );
 		mpScriptEngine->SetMessageCallback(asMETHOD(cScriptOutput,AddMessage), mpScriptOutput, asCALL_THISCALL);
 
-#ifdef AS_MAX_PORTABILITY
-		RegisterScriptString(mpScriptEngine);
-#else
-		RegisterStdString(mpScriptEngine);
-#endif
+        RegisterStdString(mpScriptEngine);
 
 		mlHandleCount = 0;
 
@@ -224,6 +246,9 @@ namespace hpl {
 
 #ifdef WIN32
 		MessageBox( NULL, cString::To16Char(text).c_str(), _W("FATAL ERROR"), MB_ICONERROR);
+#else
+		fprintf(stderr, "FATAL ERROR: %s\n", text);
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FATAL ERROR", text, NULL);
 #endif
 
 		exit(1);
@@ -332,6 +357,9 @@ namespace hpl {
 		GlobalUnlock(clipbuffer);
 
 		CloseClipboard();
+#else
+		tString sUtf8 = cString::To8Char(asText);
+		SDL_SetClipboardText(sUtf8.c_str());
 #endif
 	}
 
@@ -353,7 +381,11 @@ namespace hpl {
 
 		return sText;
 #else
-		return _W("");
+		char *pClip = SDL_GetClipboardText();
+		if(pClip == NULL) return _W("");
+		tWString sText = cString::To16Char(tString(pClip));
+		SDL_free(pClip);
+		return sText;
 #endif
 	}
 
@@ -448,10 +480,17 @@ namespace hpl {
 
 		MessageBox( NULL, sMess.c_str(), asCaption, lType );
 		#else
-		sMess += asCaption;
-		sMess +=_W("\n\n");
-		sMess += text;
-		fl_alert("%ls\n\n%ls",asCaption,text);
+		Uint32 lFlags = SDL_MESSAGEBOX_INFORMATION;
+		switch (eType)
+		{
+		case eMsgBoxType_Error:   lFlags = SDL_MESSAGEBOX_ERROR; break;
+		case eMsgBoxType_Warning: lFlags = SDL_MESSAGEBOX_WARNING; break;
+		default:                  lFlags = SDL_MESSAGEBOX_INFORMATION; break;
+		}
+		tString sCaptionUtf8 = asCaption ? cString::To8Char(tWString(asCaption)) : tString("Message");
+		tString sTextUtf8 = cString::To8Char(tWString(text));
+		fprintf(stderr, "[%s] %s\n", sCaptionUtf8.c_str(), sTextUtf8.c_str());
+		SDL_ShowSimpleMessageBox(lFlags, sCaptionUtf8.c_str(), sTextUtf8.c_str(), NULL);
 		#endif
 	}
 
@@ -500,12 +539,12 @@ namespace hpl {
 	{
 		#ifdef WIN32
 		ShellExecute ( NULL, _W("open"), asURL.c_str(), NULL, NULL, SW_SHOWNORMAL );
-		#elif defined(__linux__)
-		tString asTemp = "./openurl.sh "+cString::To8Char(asURL);
-		system(asTemp.c_str());
-		#elif defined(__APPLE__)
-		tString asTemp = "open "+cString::To8Char(asURL);
-		system(asTemp.c_str());
+		#else
+		tString sUrl = cString::To8Char(asURL);
+		if(!SDL_OpenURL(sUrl.c_str()))
+		{
+			Warning("Failed to open browser URL '%s': %s\n", sUrl.c_str(), SDL_GetError());
+		}
 		#endif
 	}
 
@@ -538,7 +577,7 @@ namespace hpl {
 		{
 		case eSystemPath_Personal: {
 			const char *home = getenv("HOME");
-			return cString::To16Char(tString(home));
+			return cString::To16Char(tString(home ? home : "."));
 		}
 		default:
 			return _W("");
@@ -608,10 +647,11 @@ namespace hpl {
 	bool FolderExists(const tWString& asPath)
 	{
 	#ifdef WIN32
-		return GetFileAttributes(asPath.c_str())==FILE_ATTRIBUTE_DIRECTORY;
+		DWORD lAttr = GetFileAttributes(asPath.c_str());
+		return (lAttr != INVALID_FILE_ATTRIBUTES) && ((lAttr & FILE_ATTRIBUTE_DIRECTORY) != 0);
 	#else
 		struct stat statbuf;
-		return (stat(cString::To8Char(asPath).c_str(), &statbuf) != -1);
+		return (stat(cString::To8Char(asPath).c_str(), &statbuf) == 0 && S_ISDIR(statbuf.st_mode));
 	#endif
 	}
 
@@ -621,7 +661,7 @@ namespace hpl {
 	#ifndef WIN32
 		struct stat statbuf;
 		if (lstat(cString::To8Char(asPath).c_str(), &statbuf) == 0) {
-			return statbuf.st_mode == S_IFLNK;
+			return S_ISLNK(statbuf.st_mode);
 		} else {
 			return false;
 		}
@@ -643,7 +683,7 @@ namespace hpl {
 	bool RenameFile(const tWString& asFrom, const tWString& asTo)
 	{
 	#ifdef WIN32
-		return false;
+		return (_wrename(asFrom.c_str(), asTo.c_str()) == 0);
 	#else
 		return (rename(cString::To8Char(asFrom).c_str(), cString::To8Char(asTo).c_str()) == 0);
 	#endif
@@ -653,47 +693,46 @@ namespace hpl {
 
 	cDate FileModifiedDate(const tWString& asFilePath)
 	{
-		struct tm* pClock;
+		struct tm* pClock = NULL;
 	#ifdef WIN32
 		struct _stat attrib;
-		_wstat(asFilePath.c_str(), &attrib);
+		if(_wstat(asFilePath.c_str(), &attrib) == 0)
+			pClock = gmtime(&(attrib.st_mtime));
 	#else
 		struct stat attrib;
-		stat(cString::To8Char(asFilePath).c_str(), &attrib);
+		if(stat(cString::To8Char(asFilePath).c_str(), &attrib) == 0)
+			pClock = gmtime(&(attrib.st_mtime));
 	#endif
 
-		pClock = gmtime(&(attrib.st_mtime));	// Get the last modified time and put it into the time structure
-
-		cDate date = DateFromGMTIme(pClock);
-
-		return date;
+		if(pClock == NULL) return cDate();
+		return DateFromGMTIme(pClock);
 	}
 
 	//-----------------------------------------------------------------------
 
 	cDate FileCreationDate(const tWString& asFilePath)
 	{
-		struct tm* pClock;
+		struct tm* pClock = NULL;
 	#ifdef WIN32
 		struct _stat attrib;
-		_wstat(asFilePath.c_str(), &attrib);
+		if(_wstat(asFilePath.c_str(), &attrib) == 0)
+			pClock = gmtime(&(attrib.st_ctime));
 	#else
 		struct stat attrib;
-		stat(cString::To8Char(asFilePath).c_str(), &attrib);
+		if(stat(cString::To8Char(asFilePath).c_str(), &attrib) == 0)
+			pClock = gmtime(&(attrib.st_ctime));
 	#endif
 
-		pClock = gmtime(&(attrib.st_ctime));	// Get the last modified time and put it into the time structure
-
-		cDate date = DateFromGMTIme(pClock);
-
-		return date;
+		if(pClock == NULL) return cDate();
+		return DateFromGMTIme(pClock);
 	}
 
 	//-----------------------------------------------------------------------
 
 	void SetWindowCaption(const tString &asName)
 	{
-		SDL_WM_SetCaption(asName.c_str(),"");
+		SDL_Window *pWindow = SDL_GetKeyboardFocus();
+		if (pWindow) SDL_SetWindowTitle(pWindow, asName.c_str());
 	}
 
 	//-----------------------------------------------------------------------
@@ -703,8 +742,10 @@ namespace hpl {
 		#ifdef WIN32
 			HWND pWindowHandle = FindWindow(NULL, asWindowCaption.c_str());
 			return (pWindowHandle == GetFocus());
+		#else
+			(void)asWindowCaption;
+			return SDL_GetKeyboardFocus() != NULL;
 		#endif
-		return true;
 	}
 
 	//-----------------------------------------------------------------------

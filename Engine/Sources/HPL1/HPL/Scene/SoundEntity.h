@@ -19,8 +19,8 @@
 #ifndef HPL_SOUND_ENTITY_H
 #define HPL_SOUND_ENTITY_H
 
-#include "scene/Entity3D.h"
-#include "sound/SoundChannel.h"
+#include "Scene/Entity3D.h"
+#include "Sound/SoundChannel.h"
 
 namespace hpl {
 

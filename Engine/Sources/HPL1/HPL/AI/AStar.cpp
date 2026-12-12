@@ -16,13 +16,13 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "ai/AStar.h"
+#include "AI/AStar.h"
 
-#include "ai/AINodeContainer.h"
+#include "AI/AINodeContainer.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
 
 namespace hpl {

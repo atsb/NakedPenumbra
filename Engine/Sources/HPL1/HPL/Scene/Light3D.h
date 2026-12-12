@@ -21,10 +21,10 @@
 
 #include <list>
 #include <set>
-#include "scene/Entity3D.h"
-#include "scene/Light.h"
-#include "graphics/GraphicsTypes.h"
-#include "graphics/Renderable.h"
+#include "Scene/Entity3D.h"
+#include "Scene/Light.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Graphics/Renderable.h"
 
 class TiXmlElement;
 

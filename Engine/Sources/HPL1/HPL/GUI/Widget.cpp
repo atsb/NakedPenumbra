@@ -16,13 +16,13 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "gui/Widget.h"
+#include "GUI/Widget.h"
 
-#include "system/LowLevelSystem.h"
+#include "System/LowLevelSystem.h"
 
-#include "gui/GuiSet.h"
-#include "gui/GuiSkin.h"
-#include "gui/GuiGfxElement.h"
+#include "GUI/GuiSet.h"
+#include "GUI/GuiSkin.h"
+#include "GUI/GuiGfxElement.h"
 
 namespace hpl {
 

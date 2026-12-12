@@ -20,9 +20,9 @@
 #define HPL_LOWLEVELINPUT_SDL_H
 
 #include <list>
-#include "input/LowLevelInput.h"
+#include "Input/LowLevelInput.h"
 
-#include "SDL/SDL.h"
+#include <SDL3/SDL.h>
 
 namespace hpl {
 
@@ -41,11 +41,13 @@ namespace hpl {
 
 		iMouse* CreateMouse();
 		iKeyboard* CreateKeyboard();
+		iGamepad* CreateGamepad();
 	public:
 		std::list<SDL_Event> mlstEvents;
 
 	private:
 		iLowLevelGraphics *mpLowLevelGraphics;
+		bool mbAltEnterKeyDown;
 	};
 };
 #endif // HPL_LOWLEVELINPUT_SDL_H

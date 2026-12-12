@@ -20,8 +20,8 @@
 #define HPL_SOUNDSOURCE_H
 
 #include <list>
-#include "scene/Entity2D.h"
-#include "system/SystemTypes.h"
+#include "Scene/Entity2D.h"
+#include "System/SystemTypes.h"
 
 class TiXmlElement;
 

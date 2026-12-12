@@ -16,18 +16,18 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/TileMap.h"
-#include "math/Math.h"
-#include "resources/ResourceImage.h"
-#include "scene/TileMapRectIt.h"
-#include "scene/TileMapLineIt.h"
-#include "resources/Resources.h"
-#include "system/LowLevelSystem.h"
-#include "graphics/Renderer2D.h"
-#include "resources/TileSetManager.h"
-#include "graphics/GraphicsTypes.h"
-#include "graphics/Renderer2D.h"
-#include "graphics/RenderObject2D.h"
+#include "Scene/TileMap.h"
+#include "Math/Math.h"
+#include "Resources/ResourceImage.h"
+#include "Scene/TileMapRectIt.h"
+#include "Scene/TileMapLineIt.h"
+#include "Resources/Resources.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/Renderer2D.h"
+#include "Resources/TileSetManager.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Graphics/Renderer2D.h"
+#include "Graphics/RenderObject2D.h"
 
 namespace hpl {
 

@@ -18,8 +18,8 @@
  */
 #include <stdlib.h>
 
-#include "system/LowLevelSystem.h"
-#include "math/Math.h"
+#include "System/LowLevelSystem.h"
+#include "Math/Math.h"
 #include <math.h>
 #include <stdlib.h>
 #include <time.h>

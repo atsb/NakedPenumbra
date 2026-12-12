@@ -19,7 +19,7 @@
 #ifndef HPL_GUI_POP_UP_H
 #define HPL_GUI_POP_UP_H
 
-#include "gui/GuiTypes.h"
+#include "GUI/GuiTypes.h"
 
 namespace hpl {
 

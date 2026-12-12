@@ -18,7 +18,7 @@
  */
 #ifndef PLATFORM_H_
 #define PLATFORM_H_
-#include "system/String.h"
+#include "System/String.h"
 #include <stdio.h>
 #if defined(WIN32)
 #include <io.h>

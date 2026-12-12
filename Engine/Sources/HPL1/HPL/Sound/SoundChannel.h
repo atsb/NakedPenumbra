@@ -20,7 +20,7 @@
 #define HPL_SOUND_CHANNEL_H
 
 #include <list>
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 
 namespace hpl {

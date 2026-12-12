@@ -20,11 +20,11 @@
 #define HPL_TEXTURE_H
 
 #include <vector>
-#include "graphics/LowLevelPicture.h"
-#include "graphics/Bitmap2D.h"
-#include "graphics/PixelFormat.h"
-#include "graphics/GraphicsTypes.h"
-#include "resources/ResourceBase.h"
+#include "Graphics/LowLevelPicture.h"
+#include "Graphics/Bitmap2D.h"
+#include "Graphics/PixelFormat.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Resources/ResourceBase.h"
 
 namespace hpl {
 

@@ -20,7 +20,7 @@
 #define GAME_STDAFX_H
 
 #include <functional>
-#include <hpl.h>
+#include <HPL.h>
 
 #endif // GAME_STDAFX_H
 

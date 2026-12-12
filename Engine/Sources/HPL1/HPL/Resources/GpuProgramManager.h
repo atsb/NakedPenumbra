@@ -19,9 +19,9 @@
 #ifndef HPL_GPU_PROGRAM_MANAGER_H
 #define HPL_GPU_PROGRAM_MANAGER_H
 
-#include "resources/ResourceManager.h"
+#include "Resources/ResourceManager.h"
 
-#include "graphics/GPUProgram.h"
+#include "Graphics/GPUProgram.h"
 
 namespace hpl {
 

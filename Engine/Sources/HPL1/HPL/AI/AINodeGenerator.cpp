@@ -16,21 +16,21 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "ai/AINodeGenerator.h"
+#include "AI/AINodeGenerator.h"
 
-#include "scene/World3D.h"
+#include "Scene/World3D.h"
 
-#include "system/LowLevelSystem.h"
-#include "system/System.h"
-#include "system/String.h"
+#include "System/LowLevelSystem.h"
+#include "System/System.h"
+#include "System/String.h"
 
-#include "resources/Resources.h"
-#include "resources/FileSearcher.h"
+#include "Resources/Resources.h"
+#include "Resources/FileSearcher.h"
 
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 
 namespace hpl {

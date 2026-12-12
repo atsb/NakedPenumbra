@@ -8,7 +8,7 @@
 #include "OAL_Effect.h"
 #include "OAL_Helper.h"
 
-#include <SDL/SDL_mutex.h>
+#include <SDL3/SDL.h>
 
 cOAL_Effect::cOAL_Effect() : iOAL_LowLevelObject("Effect"),
 							 mbNeedsUpdate(true), 

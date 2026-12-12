@@ -16,12 +16,12 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "resources/ScriptManager.h"
-#include "system/String.h"
-#include "system/System.h"
-#include "resources/Resources.h"
-#include "system/Script.h"
-#include "system/LowLevelSystem.h"
+#include "Resources/ScriptManager.h"
+#include "System/String.h"
+#include "System/System.h"
+#include "Resources/Resources.h"
+#include "System/Script.h"
+#include "System/LowLevelSystem.h"
 
 
 

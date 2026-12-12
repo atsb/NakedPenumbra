@@ -19,8 +19,8 @@
 #ifndef HPL_STATE_MACHINE_H
 #define HPL_STATE_MACHINE_H
 
-#include "system/SystemTypes.h"
-#include "game/EngineTypes.h"
+#include "System/SystemTypes.h"
+#include "Game/EngineTypes.h"
 
 #include <map>
 

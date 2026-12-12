@@ -19,9 +19,9 @@
 #ifndef HPL_MESHCREATOR_H
 #define HPL_MESHCREATOR_H
 
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Graphics/GraphicsTypes.h"
 
 namespace hpl {
 

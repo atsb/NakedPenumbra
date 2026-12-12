@@ -17,6 +17,7 @@
  * along with Penumbra Overture.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "IntroStory.h"
+#include "StartupTrace.h"
 
 #include "Init.h"
 #include "ButtonHandler.h"
@@ -371,6 +372,7 @@ void cIntroStory::SetActive(bool abX)
 
 	if(mbActive)
 	{
+        PenumbraStartupTrace("INTRO SetActive(true) begin\n");
 		mpInit->mpGame->GetUpdater()->SetContainer("Intro");
 		mpInit->mpGame->GetScene()->SetDrawScene(false);
 		mLastButtonState = mpInit->mpButtonHandler->GetState();
@@ -380,7 +382,9 @@ void cIntroStory::SetActive(bool abX)
 		//LoadImages
 		for(int i=0; i<INTRO_IMAGE_NUM; ++i)
 		{
+            PenumbraStartupTrace("INTRO texture load begin idx=%d name='intro_image0%d'\n", i, i + 1);
 			mvImages[i].mpTexture = mpTexManager->Create2D("intro_image0"+cString::ToString(i+1),false);
+            PenumbraStartupTrace("INTRO texture load returned idx=%d texture=%p\n", i, static_cast<void*>(mvImages[i].mpTexture));
 			if(mvImages[i].mpTexture==NULL){
 				FatalError("Couldn't load an intro image!\n");
 			}
@@ -388,11 +392,15 @@ void cIntroStory::SetActive(bool abX)
 			mvImages[i].mlstPrevPos.clear();
 		}
 
+        PenumbraStartupTrace("INTRO black texture load begin\n");
 		mpBlackTexture = mpTexManager->Create2D("effect_black.bmp",false);
+        PenumbraStartupTrace("INTRO black texture load returned texture=%p\n", static_cast<void*>(mpBlackTexture));
 
 		mfTimerCount = 0.01f;
 		mlNextStop = kIntro_Image00_Start;
+        PenumbraStartupTrace("INTRO initial Update(1) begin\n");
 		Update(1);
+        PenumbraStartupTrace("INTRO initial Update(1) returned\n");
 
 		mpInit->mpGame->ResetLogicTimer();
 	}
@@ -523,6 +531,7 @@ void cIntroStory::SetMessage(const tWString &asMess)
 
 void cIntroStory::Exit()
 {
+    PenumbraStartupTrace("INTRO Exit begin startMap='%s' startPos='%s'\n", mpInit->msStartMap.c_str(), mpInit->msStartLink.c_str());
 	mpInit->mpGame->GetSound()->GetMusicHandler()->Stop(0.3f);
 	mpSoundHandler->StopAll(eSoundDest_Gui);
 	
@@ -537,7 +546,9 @@ void cIntroStory::Exit()
 	mpInit->mpGame->GetScene()->SetDrawScene(true);
 	mpInit->mpButtonHandler->ChangeState(mLastButtonState);
 
-	mpInit->mpMapHandler->Load(	mpInit->msStartMap,mpInit->msStartLink);
+    PenumbraStartupTrace("INTRO MapHandler::Load begin\n");
+    const bool mapLoaded = mpInit->mpMapHandler->Load(mpInit->msStartMap, mpInit->msStartLink);
+    PenumbraStartupTrace("INTRO MapHandler::Load returned loaded=%d\n", mapLoaded ? 1 : 0);
 }
 
 //-----------------------------------------------------------------------

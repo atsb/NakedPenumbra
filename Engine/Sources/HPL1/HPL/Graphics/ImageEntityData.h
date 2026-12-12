@@ -20,11 +20,11 @@
 #define HPL_IMAGE_ENTITY_DATA_H
 
 #include <map>
-#include "system/SystemTypes.h"
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "resources/ResourceBase.h"
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Resources/ResourceBase.h"
+#include "System/SystemTypes.h"
 
 class TiXmlElement;
 

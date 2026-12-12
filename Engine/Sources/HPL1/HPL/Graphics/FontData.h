@@ -20,12 +20,12 @@
 #define HPL_FONTDATA_H
 
 #include <vector>
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "system/SystemTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "resources/ResourceBase.h"
-#include "resources/LowLevelResources.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "System/SystemTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Resources/ResourceBase.h"
+#include "Resources/LowLevelResources.h"
 
 namespace hpl {
 

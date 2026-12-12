@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/PBuffer.h"
-#include "implementation/LowLevelGraphicsSDL.h"
-#include "system/LowLevelSystem.h"
+#include "Implementation/PBuffer.h"
+#include "Implementation/LowLevelGraphicsSDL.h"
+#include "System/LowLevelSystem.h"
 
 
 namespace hpl {
@@ -82,7 +82,16 @@ namespace hpl {
 		//Set end of attributes vectors
 		mvAttribFormat.push_back(0);
 		mvAttribBuffer.push_back(0);
-		#elif defined(__linux__)
+		#else
+		(void)apLowLevelGraphics;
+		(void)abShareObjects;
+		(void)abUseMipMaps;
+		(void)abUseDepth;
+		(void)abUseStencil;
+		mbShareObjects = abShareObjects;
+		mpLowLevelGraphics = apLowLevelGraphics;
+		mlWidth = 0;
+		mlHeight = 0;
 		#endif
 	}
 
@@ -173,11 +182,13 @@ namespace hpl {
 		mpLowLevelGraphics->ClearScreen();
 
 		wglMakeCurrent(OldHDC,OldGLRC);
-		#elif defined(__linux__)
+		return true;
+		#else
+		(void)alWidth;
+		(void)alHeight;
+		(void)aCol;
 		return false;
 		#endif
-
-		return true;
 	}
 
 	//-----------------------------------------------------------------------

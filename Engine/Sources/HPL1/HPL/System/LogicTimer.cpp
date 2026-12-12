@@ -16,8 +16,8 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "system/LogicTimer.h"
-#include "system/LowLevelSystem.h"
+#include "System/LogicTimer.h"
+#include "System/LowLevelSystem.h"
 
 namespace hpl {
 
@@ -85,7 +85,11 @@ namespace hpl {
 
 	void cLogicTimer::SetUpdatesPerSec(int alUpdatesPerSec)
 	{
-		mlLocalTimeAdd = 1000.0/((double)alUpdatesPerSec);
+        // Prevent division by zero or pathological update rates from producing
+        // a non-progressing main loop during synchronous map initialization.
+        if (alUpdatesPerSec < 1) alUpdatesPerSec = 60;
+        if (alUpdatesPerSec > 1000) alUpdatesPerSec = 1000;
+		mlLocalTimeAdd = 1000.0 / static_cast<double>(alUpdatesPerSec);
 		Reset();
 	}
 

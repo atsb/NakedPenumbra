@@ -16,9 +16,9 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "scene/Camera2D.h"
+#include "Scene/Camera2D.h"
 
-#include "graphics/LowLevelGraphics.h"
+#include "Graphics/LowLevelGraphics.h"
 
 
 namespace hpl {

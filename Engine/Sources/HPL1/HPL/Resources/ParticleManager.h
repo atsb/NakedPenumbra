@@ -19,9 +19,9 @@
 #ifndef HPL_PARTICLE_SYSTEM_MANAGER_H
 #define HPL_PARTICLE_SYSTEM_MANAGER_H
 
-#include "resources/ResourceManager.h"
+#include "Resources/ResourceManager.h"
 
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

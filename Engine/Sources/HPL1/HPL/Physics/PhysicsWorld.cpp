@@ -16,21 +16,23 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "physics/PhysicsWorld.h"
+#include "Physics/PhysicsWorld.h"
+#include "../../../PenumbraOverture/PenumbraOverture/StartupTrace.h"
+#include <chrono>
 
-#include "physics/CollideShape.h"
-#include "physics/PhysicsBody.h"
-#include "physics/PhysicsMaterial.h"
-#include "physics/CharacterBody.h"
-#include "physics/PhysicsJoint.h"
-#include "physics/PhysicsController.h"
-#include "physics/SurfaceData.h"
-#include "system/LowLevelSystem.h"
-#include "system/System.h"
-#include "math/Math.h"
-#include "graphics/LowLevelGraphics.h"
-#include "scene/World3D.h"
-#include "scene/PortalContainer.h"
+#include "Physics/CollideShape.h"
+#include "Physics/PhysicsBody.h"
+#include "Physics/PhysicsMaterial.h"
+#include "Physics/CharacterBody.h"
+#include "Physics/PhysicsJoint.h"
+#include "Physics/PhysicsController.h"
+#include "Physics/SurfaceData.h"
+#include "System/LowLevelSystem.h"
+#include "System/System.h"
+#include "Math/Math.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Scene/World3D.h"
+#include "Scene/PortalContainer.h"
 
 namespace hpl {
 
@@ -62,6 +64,20 @@ namespace hpl {
 
 	void iPhysicsWorld::Update(float afTimeStep)
 	{
+		// Keep coarse stage timings in the same startup log as World3D. It is
+		// important to separate NewtonUpdate from HPL's controller/character
+		// pre-processing: both can issue collision/raycast queries, and either
+		// one can otherwise look like a silent loading-screen deadlock.
+		static unsigned long long physicsWorldUpdateCount = 0;
+		const bool tracePhysics = PenumbraStartupTraceEnabled();
+		const unsigned long long updateId = tracePhysics ? ++physicsWorldUpdateCount : 0;
+		const bool traceThisUpdate = tracePhysics && (updateId <= 3 || (updateId % 10) == 0);
+		const auto updateStart = traceThisUpdate ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+		auto stageStart = updateStart;
+		if(traceThisUpdate)
+			PenumbraStartupTrace("PHYSICS_WORLD update=%llu begin dt=%g controllers=%zu characters=%zu bodies=%zu joints=%zu\n",
+				updateId, afTimeStep, mlstControllers.size(), mlstCharBodies.size(), mlstBodies.size(), mlstJoints.size());
+
 		//Clear all contact points.
 		mvContactPoints.clear();
 
@@ -71,10 +87,12 @@ namespace hpl {
 		for(; CtrlIt != mlstControllers.end(); ++CtrlIt)
 		{
 			iPhysicsController *pCtrl = *CtrlIt;
-
 			pCtrl->Update(afTimeStep);
 		}
-
+		auto stageEnd = traceThisUpdate ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+		if(traceThisUpdate) PenumbraStartupTrace("PHYSICS_WORLD update=%llu controllers elapsed_ms=%.3f\n", updateId,
+			std::chrono::duration<double, std::milli>(stageEnd-stageStart).count());
+		stageStart = stageEnd;
 
 		////////////////////////////////////
 		//Update character bodies
@@ -83,14 +101,13 @@ namespace hpl {
 		for(; CharIt != mlstCharBodies.end(); ++CharIt)
 		{
 			iCharacterBody *pBody = *CharIt;
-
-			//for(int i=0; i<20; ++i)
-			{
-				pBody->Update(afTimeStep);//20.0f);
-			}
+			pBody->Update(afTimeStep);
 		}
+		stageEnd = traceThisUpdate ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+		if(traceThisUpdate) PenumbraStartupTrace("PHYSICS_WORLD update=%llu character_bodies elapsed_ms=%.3f\n", updateId,
+			std::chrono::duration<double, std::milli>(stageEnd-stageStart).count());
+		stageStart = stageEnd;
 		//LogUpdate(" Updating chars took %d ms\n",mpWorld3D->GetSystem()->GetLowLevel()->GetTime() - lTime);
-
 
 		////////////////////////////////////
 		//Update the rigid bodies before simulation.
@@ -98,15 +115,21 @@ namespace hpl {
 		for(; BodyIt != mlstBodies.end(); ++BodyIt)
 		{
 			iPhysicsBody *pBody = *BodyIt;
-
 			pBody->UpdateBeforeSimulate(afTimeStep);
-
 		}
+		stageEnd = traceThisUpdate ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+		if(traceThisUpdate) PenumbraStartupTrace("PHYSICS_WORLD update=%llu bodies_pre elapsed_ms=%.3f\n", updateId,
+			std::chrono::duration<double, std::milli>(stageEnd-stageStart).count());
+		stageStart = stageEnd;
 
 		////////////////////////////////////
 		//Simulate the physics
 		lTime = GetApplicationTime();
 		Simulate(afTimeStep);
+		stageEnd = traceThisUpdate ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+		if(traceThisUpdate) PenumbraStartupTrace("PHYSICS_WORLD update=%llu simulate_total elapsed_ms=%.3f\n", updateId,
+			std::chrono::duration<double, std::milli>(stageEnd-stageStart).count());
+		stageStart = stageEnd;
 		//LogUpdate(" Updating lowlevel physics took %d ms\n",mpWorld3D->GetSystem()->GetLowLevel()->GetTime() - lTime);
 
 		////////////////////////////////////
@@ -115,28 +138,30 @@ namespace hpl {
 		for(; JointIt != mlstJoints.end(); )
 		{
 			iPhysicsJoint *pJoint = *JointIt;
-
 			pJoint->OnPhysicsUpdate();
-
 			if(pJoint->CheckBreakage())
 			{
 				JointIt = mlstJoints.erase(JointIt);
 				hplDelete(pJoint);
 			}
-			else
-			{
-				++JointIt;
-			}
+			else ++JointIt;
 		}
+		stageEnd = traceThisUpdate ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+		if(traceThisUpdate) PenumbraStartupTrace("PHYSICS_WORLD update=%llu joints_post elapsed_ms=%.3f\n", updateId,
+			std::chrono::duration<double, std::milli>(stageEnd-stageStart).count());
+		stageStart = stageEnd;
 		////////////////////////////////////
 		//Update the rigid bodies after simulation.
 		BodyIt = mlstBodies.begin();
 		for(; BodyIt != mlstBodies.end(); ++BodyIt)
 		{
 			iPhysicsBody *pBody = *BodyIt;
-
 			pBody->UpdateAfterSimulate(afTimeStep);
 		}
+		stageEnd = traceThisUpdate ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+		if(traceThisUpdate) PenumbraStartupTrace("PHYSICS_WORLD update=%llu bodies_post elapsed_ms=%.3f total_ms=%.3f\n", updateId,
+			std::chrono::duration<double, std::milli>(stageEnd-stageStart).count(),
+			std::chrono::duration<double, std::milli>(stageEnd-updateStart).count());
 	}
 
 	//-----------------------------------------------------------------------

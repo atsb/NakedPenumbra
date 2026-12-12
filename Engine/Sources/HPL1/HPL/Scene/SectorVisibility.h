@@ -19,8 +19,8 @@
 #ifndef HPL_SECTOR_VISIBILTY_H
 #define HPL_SECTOR_VISIBILTY_H
 
-#include "math/BoundingVolume.h"
-#include "math/Frustum.h"
+#include "Math/BoundingVolume.h"
+#include "Math/Frustum.h"
 
 
 namespace hpl {

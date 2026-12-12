@@ -22,15 +22,15 @@
 #include <vector>
 #include <map>
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "resources/ResourceBase.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Resources/ResourceBase.h"
 
-#include "physics/CollideShape.h"
-#include "physics/PhysicsJoint.h"
+#include "Physics/CollideShape.h"
+#include "Physics/PhysicsJoint.h"
 
-#include "scene/Light3D.h"
+#include "Scene/Light3D.h"
 
 namespace hpl {
 

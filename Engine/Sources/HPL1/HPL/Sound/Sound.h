@@ -19,7 +19,7 @@
 #ifndef HPL_SOUND_H
 #define HPL_SOUND_H
 
-#include "game/Updateable.h"
+#include "Game/Updateable.h"
 
 namespace hpl {
 

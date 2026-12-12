@@ -19,10 +19,10 @@
 #ifndef HPL_SDL_FONTDATA_H
 #define HPL_SDL_FONTDATA_H
 
-#include "graphics/FontData.h"
+#include "Graphics/FontData.h"
 
-#include <SDL/SDL.h>
-#include <SDL/SDL_ttf.h>
+#include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
 
 namespace hpl {
 

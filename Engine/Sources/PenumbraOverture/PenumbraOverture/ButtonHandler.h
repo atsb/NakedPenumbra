@@ -41,22 +41,33 @@ public:
 	void OnPostSceneDraw();
 
 	void SetDefaultKeys();
+	void SetDefaultGamepadKeys();
+	void ApplyGamepadSettings();
 
 	tString GetActionName(const tString &asInputName,const tString &asSkipAction);
+	tString GetGamepadActionName(const tString &asInputName,const tString &asSkipAction);
 
 	void ChangeState(eButtonHandlerState aState);
 	eButtonHandlerState GetState(){ return mState;}
 
 	bool GetInvertMouseY(){ return mbInvertMouseY;}
 	bool GetToggleCrouch(){ return mbToggleCrouch;}
+	bool GetInvertGamepadY(){ return mbInvertGamepadY;}
 	
 	//Settings
 	float mfMouseSensitivity;
 	bool mbInvertMouseY;
 	bool mbToggleCrouch;
+
+	float mfGamepadSensitivity;
+	float mfGamepadDeadzone;
+	bool mbInvertGamepadY;
 private:
 	iAction * ActionFromTypeAndVal(const tString& asName,const tString& asType, const tString& asVal);
 	void TypeAndValFromAction(iAction *apAction, tString *apType, tString *apVal);
+
+	void UpdateGamepadUiState(float afTimeStep);
+	cVector2f GetGamepadCursorDelta(float afTimeStep);
 	
 	int mlNumOfActions;
 
@@ -69,6 +80,22 @@ private:
 	cPlayer *mpPlayer;
 
 	eButtonHandlerState mState;
+
+	// Virtual UI button edge tracking for plug-and-play gamepad menu/inventory navigation
+	bool mbPadUiConfirmDown;
+	bool mbPadUiConfirmPressed;
+	bool mbPadUiConfirmReleased;
+	bool mbPadUiConfirmDoubleClick;
+	float mfPadUiConfirmDoubleTimer;
+
+	bool mbPadUiSecondaryDown;
+	bool mbPadUiSecondaryPressed;
+	bool mbPadUiSecondaryReleased;
+
+	bool mbPadUiBackDown;
+	bool mbPadUiBackPressed;
+
+	bool mbGamepadSprintLatched;
 };
 
 

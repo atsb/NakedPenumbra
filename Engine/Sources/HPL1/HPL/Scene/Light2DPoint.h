@@ -19,7 +19,7 @@
 #ifndef HPL_LIGHTPOINT2D_H
 #define HPL_LIGHTPOINT2D_H
 
-#include "scene/Light2D.h"
+#include "Scene/Light2D.h"
 
 namespace hpl {
 

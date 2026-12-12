@@ -19,15 +19,15 @@
 #ifndef HPL_LOWLEVELGAMESETUP_H
 #define HPL_LOWLEVELGAMESETUP_H
 
-#include "system/System.h"
-#include "input/Input.h"
-#include "graphics/Graphics.h"
-#include "resources/Resources.h"
-#include "scene/Scene.h"
-#include "sound/Sound.h"
-#include "physics/Physics.h"
-#include "ai/AI.h"
-#include "haptic/Haptic.h"
+#include "System/System.h"
+#include "Input/Input.h"
+#include "Graphics/Graphics.h"
+#include "Resources/Resources.h"
+#include "Scene/Scene.h"
+#include "Sound/Sound.h"
+#include "Physics/Physics.h"
+#include "AI/AI.h"
+#include "Haptic/Haptic.h"
 
 namespace hpl {
 

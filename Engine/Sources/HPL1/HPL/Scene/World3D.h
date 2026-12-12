@@ -19,16 +19,16 @@
 #ifndef HPL_WORLD3D_H
 #define HPL_WORLD3D_H
 
-#include "system/SystemTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Math/MathTypes.h"
 
-#include "scene/SoundSource.h"
-#include "scene/Entity3D.h"
+#include "Scene/SoundSource.h"
+#include "Scene/Entity3D.h"
 
-#include "game/EngineTypes.h"
+#include "Game/EngineTypes.h"
 
-#include "game/SaveGame.h"
+#include "Game/SaveGame.h"
 
 class TiXmlElement;
 

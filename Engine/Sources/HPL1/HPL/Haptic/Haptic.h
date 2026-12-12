@@ -19,8 +19,8 @@
 #ifndef HPL_HAPTIC_H
 #define HPL_HAPTIC_H
 
-#include "game/Updateable.h"
-#include "haptic/HapticTypes.h"
+#include "Game/Updateable.h"
+#include "Haptic/HapticTypes.h"
 
 namespace hpl {
 

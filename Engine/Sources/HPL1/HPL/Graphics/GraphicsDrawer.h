@@ -20,8 +20,8 @@
 #define HPL_GRAPHICSDRAWER_H
 
 #include <vector>
-#include "graphics/GraphicsTypes.h"
-#include "graphics/BackgroundImage.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Graphics/BackgroundImage.h"
 
 namespace hpl {
 

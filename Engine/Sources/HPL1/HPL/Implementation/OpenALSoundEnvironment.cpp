@@ -16,8 +16,8 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "implementation/OpenALSoundEnvironment.h"
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/OpenALSoundEnvironment.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
 namespace hpl
 {

@@ -22,9 +22,9 @@
 #include <list>
 #include <map>
 #include <set>
-#include "scene/RenderableContainer.h"
-#include "math/BoundingVolume.h"
-#include "graphics/Renderable.h"
+#include "Scene/RenderableContainer.h"
+#include "Math/BoundingVolume.h"
+#include "Graphics/Renderable.h"
 
 namespace hpl {
 

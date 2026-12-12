@@ -19,7 +19,7 @@
 #ifndef HPL_MATERIALHANDLER_H
 #define HPL_MATERIALHANDLER_H
 
-#include "graphics/Material.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

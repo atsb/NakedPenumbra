@@ -19,10 +19,10 @@
 #ifndef HPL_RENDERABLE_H
 #define HPL_RENDERABLE_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "scene/Entity3D.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Scene/Entity3D.h"
 
 namespace hpl {
 

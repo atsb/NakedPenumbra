@@ -19,9 +19,9 @@
 #ifndef HPL_COLLIDER_ENTITY_H
 #define HPL_COLLIDER_ENTITY_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "graphics/Renderable.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "Graphics/Renderable.h"
 
 namespace hpl {
 

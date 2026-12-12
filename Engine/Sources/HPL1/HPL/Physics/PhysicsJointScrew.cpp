@@ -16,14 +16,14 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "physics/PhysicsJointScrew.h"
+#include "Physics/PhysicsJointScrew.h"
 
-#include "scene/World3D.h"
-#include "scene/Scene.h"
-#include "game/Game.h"
+#include "Scene/World3D.h"
+#include "Scene/Scene.h"
+#include "Game/Game.h"
 
-#include "physics/PhysicsBody.h"
-#include "physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
+#include "Physics/PhysicsWorld.h"
 
 namespace hpl {
 

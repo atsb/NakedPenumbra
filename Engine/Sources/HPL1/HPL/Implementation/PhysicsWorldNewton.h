@@ -19,7 +19,7 @@
 #ifndef HPL_PHYSICS_WORLD_NEWTON_H
 #define HPL_PHYSICS_WORLD_NEWTON_H
 
-#include "physics/PhysicsWorld.h"
+#include "Physics/PhysicsWorld.h"
 
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h>

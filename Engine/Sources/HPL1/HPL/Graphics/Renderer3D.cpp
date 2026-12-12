@@ -16,28 +16,32 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/Renderer3D.h"
+#include "Graphics/Renderer3D.h"
 
-#include "math/Math.h"
-#include "graphics/Texture.h"
-#include "system/LowLevelSystem.h"
-#include "graphics/LowLevelGraphics.h"
-#include "resources/Resources.h"
-#include "resources/LowLevelResources.h"
-#include "resources/TextureManager.h"
-#include "graphics/VertexBuffer.h"
-#include "graphics/MeshCreator.h"
-#include "scene/Camera3D.h"
-#include "scene/Entity3D.h"
-#include "graphics/RenderList.h"
-#include "graphics/Renderable.h"
-#include "scene/World3D.h"
-#include "scene/RenderableContainer.h"
-#include "scene/Light3D.h"
-#include "math/BoundingVolume.h"
-#include "resources/GpuProgramManager.h"
-#include "graphics/GPUProgram.h"
-#include "graphics/RendererPostEffects.h"
+#include "Math/Math.h"
+#include "Graphics/Texture.h"
+#include "System/LowLevelSystem.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Resources/Resources.h"
+#include "Resources/LowLevelResources.h"
+#include "Resources/TextureManager.h"
+#include "Graphics/VertexBuffer.h"
+#include "Graphics/MeshCreator.h"
+#include "Scene/Camera3D.h"
+#include "Scene/Entity3D.h"
+#include "Graphics/RenderList.h"
+#include "Graphics/Renderable.h"
+#include "Scene/World3D.h"
+#include "Scene/RenderableContainer.h"
+#include "Scene/PortalContainer.h"
+#include "Scene/Light3D.h"
+#include "Math/BoundingVolume.h"
+#include "Resources/GpuProgramManager.h"
+#include "Graphics/GPUProgram.h"
+#include "Graphics/RendererPostEffects.h"
+
+#include <cstdlib>
+#include <cmath>
 
 namespace hpl {
 
@@ -358,6 +362,39 @@ namespace hpl {
 
 		//Compile an optimized render list.
 		mpRenderList->Compile();
+
+		// Opt-in diagnostics for a successfully loaded level which only shows
+		// its backdrop. Do not pay for iteration on normal gameplay frames.
+		// Set PENUMBRA_LEVEL_RENDER_TRACE=1 before launching the executable.
+		static const bool sbTraceLevel = []() {
+			const char* pValue = std::getenv("PENUMBRA_LEVEL_RENDER_TRACE");
+			return pValue && pValue[0] == '1';
+		}();
+		if(sbTraceLevel)
+		{
+			static unsigned int slTraceFrames = 0;
+			++slTraceFrames;
+			if(slTraceFrames <= 5 || slTraceFrames % 120 == 0)
+			{
+				int lObjects = 0;
+				cRenderableIterator itObjects = mpRenderList->GetObjectIt();
+				while(itObjects.HasNext()) { itObjects.Next(); ++lObjects; }
+				int lLights = 0;
+				cLight3DIterator itLights = mpRenderList->GetLightIt();
+				while(itLights.HasNext()) { itLights.Next(); ++lLights; }
+				const cVector3f vCam = apCamera->GetPosition();
+				const bool bCameraFinite = std::isfinite(vCam.x) &&
+					std::isfinite(vCam.y) && std::isfinite(vCam.z);
+				int lVisibleSectors = -1;
+				if(apWorld->GetPortalContainer() && apWorld->GetPortalContainer()->GetVisibleSectorsList())
+					lVisibleSectors = static_cast<int>(apWorld->GetPortalContainer()->GetVisibleSectorsList()->size());
+				Log("LEVEL_RENDER_TRACE frame=%u camera=(%.3f,%.3f,%.3f) "
+					"finite=%d visibleObjects=%d visibleLights=%d visibleSectors=%d skybox=%d fog=%d\n",
+					slTraceFrames, vCam.x, vCam.y, vCam.z,
+					bCameraFinite ? 1 : 0, lObjects, lLights, lVisibleSectors,
+					mbSkyBoxActive ? 1 : 0, mRenderSettings.mbFogActive ? 1 : 0);
+			}
+		}
 	}
 
 	//-----------------------------------------------------------------------
@@ -380,7 +417,13 @@ namespace hpl {
 		mRenderSettings.mDebugFlags = mDebugFlags;
 
 		/////////////////////////////////
-		//Set up rendering
+		// Set up rendering. SDL3 lets the drawable size change after the renderer
+		// has been constructed (Alt+Enter, display change, or window resize).
+		// Resize the scene/refraction capture textures BEFORE this frame builds any
+		// material texture cache, so replacing those textures cannot invalidate a
+		// cache entry in the middle of RenderTrans().
+		if(mpPostEffects)
+			(void)mpPostEffects->GetScreenBuffer(0);
 		BeginRendering(apCamera);
 
 		mRenderSettings.Clear();
@@ -410,6 +453,15 @@ namespace hpl {
 		//reset parameters.
 		mpLowLevelGraphics->SetTextureEnv(eTextureParam_ColorSource1,eTextureSource_Previous);
 		//mpLowLevelGraphics->SetTextureEnv(eTextureParam_AlphaSource1,eTextureSource_Previous);
+
+		/* The Z/base pass may enable alpha testing for cutout materials. The GLSL
+           light shaders intentionally write alpha=0 (and the two-pass spotlight
+           path writes attenuation into alpha explicitly), so carrying alpha-test
+           state into lighting rejects valid light fragments. Reset both real GL
+           state and HPL's cache at this pass boundary; doing this only in the
+           post-effect bloom pass is too late to restore lighting already lost. */
+		mpLowLevelGraphics->SetAlphaTestActive(false);
+		mRenderSettings.mAlphaMode = eMaterialAlphaMode_Solid;
 
 		////////////////////////////
 		//Render Occlusion Queries
@@ -557,8 +609,17 @@ namespace hpl {
 	{
 		//////////////////////////////////////////////////
 		/////Setup for clearing the screen
-		//turn of scissor test.
+		// Start each frame from a known OpenGL state. RenderTrans and special
+		// refraction paths temporarily change these flags; RenderSettings::Clear
+		// only resets HPL's cached values and cannot reset the actual GL state. In
+		// particular, a stale alpha test silently discards the alpha=0 light shaders.
 		mpLowLevelGraphics->SetScissorActive(false);
+		mpLowLevelGraphics->SetAlphaTestActive(false);
+		mpLowLevelGraphics->SetBlendActive(false);
+		mpLowLevelGraphics->SetColorWriteActive(true, true, true, true);
+		mpLowLevelGraphics->SetDepthWriteActive(true);
+		mpLowLevelGraphics->SetStencilActive(false);
+		mpLowLevelGraphics->SetDepthTestActive(true);
 
 		mpLowLevelGraphics->SetClearColor(cColor(0,0));
 		mpLowLevelGraphics->SetClearColorActive(true);
@@ -1006,7 +1067,18 @@ namespace hpl {
 			//Refraction Rendering
 			if(mbRefractionAvailable && pRefraction && mbRefractionUsed)
 			{
-				if(bLog) Log("  Start render refraction\n");
+				if(bLog)
+				{
+					iTexture *pDiffuseDebug = pMaterial->GetTexture(eMaterialTexture_Diffuse);
+					iTexture *pSpecularDebug = pMaterial->GetTexture(eMaterialTexture_Specular);
+					Log("  Start render refraction\n");
+					Log("   Refraction material='%s' object='%s' diffuse='%s' specular='%s' skipStandard=%d usesDiffuse=%d\n",
+						pMaterial->GetName().c_str(), pObject->GetName().c_str(),
+						pDiffuseDebug ? pDiffuseDebug->GetName().c_str() : "<none>",
+						pSpecularDebug ? pSpecularDebug->GetName().c_str() : "<none>",
+						pMaterial->GetRefractionSkipsStandardTrans() ? 1 : 0,
+						pMaterial->GetRefractionUsesDiffuse() ? 1 : 0);
+				}
 
 				if(bLog) Log("   Unbind vtx buffer, vtx program and frag program\n");
 				if(mRenderSettings.mpVtxBuffer)			mRenderSettings.mpVtxBuffer->UnBind();

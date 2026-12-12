@@ -19,7 +19,7 @@
 #ifndef HPL_SPRING_H
 #define HPL_SPRING_H
 
-#include "math/MathTypes.h"
+#include "Math/MathTypes.h"
 
 namespace hpl {
 

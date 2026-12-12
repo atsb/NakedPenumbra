@@ -19,9 +19,9 @@
 #ifndef HPL_LOWLEVELRESOURCES_SDL_H
 #define HPL_LOWLEVELRESOURCES_SDL_H
 
-#include "resources/LowLevelResources.h"
-#include "implementation/LowLevelGraphicsSDL.h"
-#include "system/SystemTypes.h"
+#include "Resources/LowLevelResources.h"
+#include "Implementation/LowLevelGraphicsSDL.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

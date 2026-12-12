@@ -19,7 +19,7 @@
 #ifndef HPL_AREA2D_H
 #define HPL_AREA2D_H
 
-#include "scene/Entity2D.h"
+#include "Scene/Entity2D.h"
 class TiXmlElement;
 
 namespace hpl {

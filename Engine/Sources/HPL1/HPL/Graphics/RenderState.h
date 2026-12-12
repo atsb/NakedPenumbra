@@ -19,10 +19,10 @@
 #ifndef HPL_RENDER_SET_H
 #define HPL_RENDER_SET_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "graphics/Material.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Graphics/Material.h"
 
 namespace hpl {
 

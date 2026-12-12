@@ -19,7 +19,7 @@
 #ifndef HPL_MATERIAL_DIFFUSE_H
 #define HPL_MATERIAL_DIFFUSE_H
 
-#include "graphics/Material_BaseLight.h"
+#include "Graphics/Material_BaseLight.h"
 
 namespace hpl {
 

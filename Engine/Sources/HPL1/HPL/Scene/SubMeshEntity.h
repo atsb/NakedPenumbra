@@ -22,13 +22,13 @@
 #include <vector>
 #include <map>
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "scene/Entity3D.h"
-#include "graphics/Renderable.h"
-#include "math/MeshTypes.h"
-#include "scene/SectorVisibility.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Scene/Entity3D.h"
+#include "Graphics/Renderable.h"
+#include "Math/MeshTypes.h"
+#include "Scene/SectorVisibility.h"
 
 namespace hpl {
 

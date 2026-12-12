@@ -21,7 +21,7 @@
 
 #include <math.h>
 #include <stdio.h>
-#include "system/SystemTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

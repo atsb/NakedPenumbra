@@ -19,10 +19,10 @@
 #ifndef HPL_SUB_MESH_H
 #define HPL_SUB_MESH_H
 
-#include "math/MathTypes.h"
-#include "graphics/GraphicsTypes.h"
-#include "system/SystemTypes.h"
-#include "math/MeshTypes.h"
+#include "Math/MathTypes.h"
+#include "Graphics/GraphicsTypes.h"
+#include "System/SystemTypes.h"
+#include "Math/MeshTypes.h"
 
 namespace hpl {
 

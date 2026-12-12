@@ -21,10 +21,10 @@
 
 #include <map>
 
-#include "game/Updateable.h"
+#include "Game/Updateable.h"
 
-#include "gui/GuiTypes.h"
-#include "system/SystemTypes.h"
+#include "GUI/GuiTypes.h"
+#include "System/SystemTypes.h"
 
 namespace hpl {
 

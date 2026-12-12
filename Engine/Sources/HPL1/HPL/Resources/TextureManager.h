@@ -19,8 +19,8 @@
 #ifndef HPL_TEXTURE_MANAGER_H
 #define HPL_TEXTURE_MANAGER_H
 
-#include "resources/ResourceManager.h"
-#include "graphics/Texture.h"
+#include "Resources/ResourceManager.h"
+#include "Graphics/Texture.h"
 
 namespace hpl {
 

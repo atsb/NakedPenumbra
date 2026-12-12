@@ -19,7 +19,7 @@
 #ifndef HPL_TILEMAP_IT_H
 #define HPL_TILEMAP_IT_H
 
-#include "scene/Tile.h"
+#include "Scene/Tile.h"
 
 namespace hpl {
 

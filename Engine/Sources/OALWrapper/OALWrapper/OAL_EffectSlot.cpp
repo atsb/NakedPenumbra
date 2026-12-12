@@ -10,7 +10,7 @@
 #include "OAL_Helper.h"
 #include "OAL_EFXManager.h"
 
-#include <SDL/SDL_mutex.h>
+#include <SDL3/SDL.h>
 
 cOAL_EffectSlot::cOAL_EffectSlot( cOAL_EFXManager* apEFXManager, int alId) : iOAL_LowLevelObject("EffectSlot"),
 																			  mlId(alId),

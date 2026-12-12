@@ -19,8 +19,8 @@
 #ifndef HPL_PHYSICS_JOINT_HINGE_NEWTON_H
 #define HPL_PHYSICS_JOINT_HINGE_NEWTON_H
 
-#include "physics/PhysicsJointHinge.h"
-#include "implementation/PhysicsJointNewton.h"
+#include "Physics/PhysicsJointHinge.h"
+#include "Implementation/PhysicsJointNewton.h"
 
 namespace hpl {
 

@@ -20,12 +20,12 @@
 #define HPL_ENTITY3D_H
 
 #include <list>
-#include "math/MathTypes.h"
-#include "system/SystemTypes.h"
-#include "scene/Entity.h"
-#include "system/Container.h"
+#include "Math/MathTypes.h"
+#include "System/SystemTypes.h"
+#include "Scene/Entity.h"
+#include "System/Container.h"
 
-#include "math/BoundingVolume.h"
+#include "Math/BoundingVolume.h"
 
 namespace hpl {
 

@@ -16,18 +16,18 @@
  * You should have received a copy of the GNU General Public License
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
-#include "graphics/RenderState.h"
-#include "graphics/Renderer3D.h"
+#include "Graphics/RenderState.h"
+#include "Graphics/Renderer3D.h"
 
-#include "graphics/Material.h"
-#include "graphics/VertexBuffer.h"
-#include "graphics/GPUProgram.h"
-#include "graphics/LowLevelGraphics.h"
-#include "scene/Light3D.h"
-#include "scene/Light3DSpot.h"
-#include "scene/Camera3D.h"
-#include "scene/PortalContainer.h"
-#include "math/Math.h"
+#include "Graphics/Material.h"
+#include "Graphics/VertexBuffer.h"
+#include "Graphics/GPUProgram.h"
+#include "Graphics/LowLevelGraphics.h"
+#include "Scene/Light3D.h"
+#include "Scene/Light3DSpot.h"
+#include "Scene/Camera3D.h"
+#include "Scene/PortalContainer.h"
+#include "Math/Math.h"
 
 
 
@@ -152,6 +152,10 @@ namespace hpl {
 		if(apSettings->mbLog) Log("Sector: %d\n",mpSector);
 
 		apSettings->mpSector = mpSector;
+		/* Preserve the original HPL/Cg contract here: texture-env constant colour
+		   is applied to the unit selected by the caller. Forcing unit 0 here
+		   overwrote the DOT3 normal-decode constant used by Low/Medium fallback
+		   materials. The GLSL wrapper now preserves the active unit across Bind. */
 		if(mpSector)
 		{
 			apSettings->mpLowLevel->SetTextureConstantColor(apSettings->mAmbientColor * mpSector->GetAmbientColor());
@@ -161,7 +165,17 @@ namespace hpl {
 			apSettings->mpLowLevel->SetTextureConstantColor(apSettings->mAmbientColor);
 		}
 
-		//To make sure that new ambient is set:
+		/* A sector change also changes the ambient-light uniform.  In the old
+		   Cg backend it was sufficient to invalidate this cached pointer; with
+		   the GLSL backend the pointer represents a globally active linked
+		   program as well.  Clearing it without unbinding leaves the previous
+		   fragment stage active in OpenGL, even when the next state requests the
+		   fixed-function fragment pipeline.  This caused quality-dependent dark
+		   / overbright passes and stale material colours across sector changes.
+		   Unbind first, then invalidate the cache so SetFragProgMode rebinds the
+		   desired stage and reruns its material setup with the new sector value. */
+		if(apSettings->mpFragmentProgram)
+			apSettings->mpFragmentProgram->UnBind();
 		apSettings->mpFragmentProgram = NULL;
 	}
 
@@ -455,17 +469,22 @@ namespace hpl {
 
 			apSettings->mbMatrixWasNULL = false;
 		}
-		//NULL matrix
+		//NULL matrix (static geometry, in world space)
 		else
 		{
-			//If NULL already is set, no need for changes.
-			if(apSettings->mbMatrixWasNULL)return;
+			// Skip only the redundant OpenGL MODELVIEW load. We must still
+			// update the active vertex shader's worldViewProj uniform below.
+			// Render-list sorting can switch vertex programs while successive
+			// static meshes share the same NULL model matrix. Returning here
+			// leaves the newly bound shader with an old/zero projection matrix
+			// and can make an otherwise loaded level disappear completely.
+			if(!apSettings->mbMatrixWasNULL)
+			{
+				if(apSettings->mbLog)Log("Setting model matrix: Identity (NULL) ");
 
-			if(apSettings->mbLog)Log("Setting model matrix: Identity (NULL) ");
-
-			apSettings->mpLowLevel->SetMatrix(eMatrix_ModelView,apSettings->mpCamera->GetViewMatrix());
-
-			apSettings->mbMatrixWasNULL = true;
+				apSettings->mpLowLevel->SetMatrix(eMatrix_ModelView,apSettings->mpCamera->GetViewMatrix());
+				apSettings->mbMatrixWasNULL = true;
+			}
 		}
 
 		if(apSettings->mpVertexProgram)

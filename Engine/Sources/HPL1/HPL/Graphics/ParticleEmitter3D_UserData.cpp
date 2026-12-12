@@ -17,26 +17,26 @@
  * along with HPL1 Engine.  If not, see <http://www.gnu.org/licenses/>.
  */
 // NEW
-#include "graphics/Graphics.h"
+#include "Graphics/Graphics.h"
 // ---
-#include "graphics/ParticleEmitter3D_UserData.h"
+#include "Graphics/ParticleEmitter3D_UserData.h"
 //#include "graphics/Mesh.h"
 //#include "graphics/SubMesh.h"
-#include "graphics/ParticleSystem3D.h"
-#include "graphics/RenderList.h"
+#include "Graphics/ParticleSystem3D.h"
+#include "Graphics/RenderList.h"
 
-#include "implementation/tinyXML/tinyxml.h"
+#include "Implementation/TinyXML/tinyxml.h"
 
-#include "resources/Resources.h"
-#include "resources/MaterialManager.h"
+#include "Resources/Resources.h"
+#include "Resources/MaterialManager.h"
 //#include "resources/MeshManager.h"
 
-#include "physics/PhysicsWorld.h"
-#include "physics/PhysicsBody.h"
+#include "Physics/PhysicsWorld.h"
+#include "Physics/PhysicsBody.h"
 
-#include "scene/World3D.h"
+#include "Scene/World3D.h"
 
-#include "math/Math.h"
+#include "Math/Math.h"
 
 namespace hpl {
 

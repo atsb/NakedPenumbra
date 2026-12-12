@@ -47,6 +47,41 @@ namespace hpl {
 
 	//-------------------------------------------------
 
+	enum eGamepadButton {
+		eGamepadButton_A,
+		eGamepadButton_B,
+		eGamepadButton_X,
+		eGamepadButton_Y,
+		eGamepadButton_Back,
+		eGamepadButton_Guide,
+		eGamepadButton_Start,
+		eGamepadButton_LeftStick,
+		eGamepadButton_RightStick,
+		eGamepadButton_LeftShoulder,
+		eGamepadButton_RightShoulder,
+		eGamepadButton_DPadUp,
+		eGamepadButton_DPadDown,
+		eGamepadButton_DPadLeft,
+		eGamepadButton_DPadRight,
+		eGamepadButton_LeftTrigger,
+		eGamepadButton_RightTrigger,
+		eGamepadButton_LastEnum
+	};
+
+	//-------------------------------------------------
+
+	enum eGamepadAxis {
+		eGamepadAxis_LeftX,
+		eGamepadAxis_LeftY,
+		eGamepadAxis_RightX,
+		eGamepadAxis_RightY,
+		eGamepadAxis_TriggerLeft,
+		eGamepadAxis_TriggerRight,
+		eGamepadAxis_LastEnum
+	};
+
+	//-------------------------------------------------
+
 	enum eKey {
 		eKey_BACKSPACE,
 		eKey_TAB,
@@ -203,7 +238,7 @@ namespace hpl {
 
 	struct cKeyPress
 	{
-		cKeyPress(){}
+		cKeyPress() : mKey(eKey_NONE), mlUnicode(0), mlModifier(0) {}
 		cKeyPress(eKey aKey, int alUnicode,int alModifier)
 			: mKey(aKey), mlUnicode(alUnicode), mlModifier(alModifier) {}
 

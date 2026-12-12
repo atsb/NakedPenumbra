@@ -20,9 +20,9 @@
 #define HPL_ACTION_HAPTIC_H
 
 
-#include "input/InputTypes.h"
-#include "input/Action.h"
-#include "haptic/Haptic.h"
+#include "Input/InputTypes.h"
+#include "Input/Action.h"
+#include "Haptic/Haptic.h"
 
 namespace hpl {
 
