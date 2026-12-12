@@ -106,6 +106,11 @@ elseif(CMAKE_HOST_APPLE AND NOT DEFINED VCPKG_TARGET_TRIPLET)
         "vcpkg triplet used by NakedPenumbra")
 endif()
 
+if(NOT DEFINED VCPKG_OVERLAY_TRIPLETS)
+    set(VCPKG_OVERLAY_TRIPLETS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/vcpkg-triplets" CACHE PATH
+        "Overlay vcpkg triplets for cross-platform compatibility")
+endif()
+
 project(NakedPenumbra
     VERSION 1.0.0
     DESCRIPTION "Penumbra: Overture HPL1 SDL3 / GLSL port"
