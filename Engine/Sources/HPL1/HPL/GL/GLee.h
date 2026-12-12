@@ -769,7 +769,9 @@ GLEE_EXTERN GLboolean _GLEE_SGIX_texture_range;
 #endif
 
 #ifndef GL_ARB_shader_objects
-	typedef int GLhandleARB;
+	#if !defined(__APPLE__) && !defined(__APPLE_CC__)
+		typedef int GLhandleARB;
+	#endif
 	typedef char GLcharARB;
 #endif
 

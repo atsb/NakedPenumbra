@@ -23,10 +23,10 @@
 #include "Implementation/AngelScriptVersionCheck.h"
 
 #ifdef __GNUC__
-	#ifdef __ppc__
-		#define __stdcall
-	#else
+	#if defined(__i386__)
 		#define __stdcall __attribute__((stdcall))
+	#else
+		#define __stdcall
 	#endif
 #endif
 // Script Macros to build Generic wrappers if necessary
