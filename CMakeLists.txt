@@ -620,15 +620,16 @@ if(APPLE)
             "${_prefix}/debug/lib")
     endforeach()
     list(REMOVE_DUPLICATES _penumbra_macos_search_dirs)
-    string(JOIN "|" _penumbra_macos_search_dirs_pipe ${_penumbra_macos_search_dirs})
+    string(JOIN "," _penumbra_macos_search_dirs_csv ${_penumbra_macos_search_dirs})
 
     add_custom_command(TARGET PenumbraOverture POST_BUILD
         COMMAND "${CMAKE_COMMAND}"
             "-DAPP_BUNDLE=$<TARGET_BUNDLE_DIR:PenumbraOverture>"
             "-DEXECUTABLE=$<TARGET_FILE:PenumbraOverture>"
-            "-DSEARCH_DIRS_PIPE=${_penumbra_macos_search_dirs_pipe}"
+            "-DSEARCH_DIRS_CSV=${_penumbra_macos_search_dirs_csv}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/BundleMacOSApp.cmake"
-        COMMENT "Bundling macOS Frameworks dependencies and signing PenumbraOverture.app")
+        COMMENT "Bundling macOS Frameworks dependencies and signing PenumbraOverture.app"
+        VERBATIM)
 endif()
 
 install(TARGETS PenumbraOverture

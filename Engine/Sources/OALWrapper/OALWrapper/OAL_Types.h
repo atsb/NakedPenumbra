@@ -165,50 +165,86 @@ typedef enum
 //////////////////////////////////////////
 
 
-// Function pointers 
+// Function pointers (prefixed to avoid symbol collisions with static OpenAL Soft)
 ////////////////////
 
 // Effect slots
 
-extern LPALGENAUXILIARYEFFECTSLOTS alGenAuxiliaryEffectSlots;
-extern LPALDELETEAUXILIARYEFFECTSLOTS alDeleteAuxiliaryEffectSlots;
-extern LPALISAUXILIARYEFFECTSLOT alIsAuxiliaryEffectSlot;
-extern LPALAUXILIARYEFFECTSLOTI alAuxiliaryEffectSloti;
-extern LPALAUXILIARYEFFECTSLOTIV alAuxiliaryEffectSlotiv;
-extern LPALAUXILIARYEFFECTSLOTF alAuxiliaryEffectSlotf;
-extern LPALAUXILIARYEFFECTSLOTFV alAuxiliaryEffectSlotfv;
-extern LPALGETAUXILIARYEFFECTSLOTI alGetAuxiliaryEffectSloti;
-extern LPALGETAUXILIARYEFFECTSLOTIV alGetAuxiliaryEffectSlotiv;
-extern LPALGETAUXILIARYEFFECTSLOTF alGetAuxiliaryEffectSlotf;
-extern LPALGETAUXILIARYEFFECTSLOTFV alGetAuxiliaryEffectSlotfv;
+extern LPALGENAUXILIARYEFFECTSLOTS oal_alGenAuxiliaryEffectSlots;
+extern LPALDELETEAUXILIARYEFFECTSLOTS oal_alDeleteAuxiliaryEffectSlots;
+extern LPALISAUXILIARYEFFECTSLOT oal_alIsAuxiliaryEffectSlot;
+extern LPALAUXILIARYEFFECTSLOTI oal_alAuxiliaryEffectSloti;
+extern LPALAUXILIARYEFFECTSLOTIV oal_alAuxiliaryEffectSlotiv;
+extern LPALAUXILIARYEFFECTSLOTF oal_alAuxiliaryEffectSlotf;
+extern LPALAUXILIARYEFFECTSLOTFV oal_alAuxiliaryEffectSlotfv;
+extern LPALGETAUXILIARYEFFECTSLOTI oal_alGetAuxiliaryEffectSloti;
+extern LPALGETAUXILIARYEFFECTSLOTIV oal_alGetAuxiliaryEffectSlotiv;
+extern LPALGETAUXILIARYEFFECTSLOTF oal_alGetAuxiliaryEffectSlotf;
+extern LPALGETAUXILIARYEFFECTSLOTFV oal_alGetAuxiliaryEffectSlotfv;
 
 // Effects
 
-extern LPALGENEFFECTS alGenEffects;
-extern LPALDELETEEFFECTS alDeleteEffects;
-extern LPALISEFFECT alIsEffect;
-extern LPALEFFECTI alEffecti;
-extern LPALEFFECTIV alEffectiv;
-extern LPALEFFECTF alEffectf;
-extern LPALEFFECTFV alEffectfv;
-extern LPALGETEFFECTI alGetEffecti;
-extern LPALGETEFFECTIV alGetEffectiv;
-extern LPALGETEFFECTF alGetEffectf;
-extern LPALGETEFFECTFV alGetEffectfv;
+extern LPALGENEFFECTS oal_alGenEffects;
+extern LPALDELETEEFFECTS oal_alDeleteEffects;
+extern LPALISEFFECT oal_alIsEffect;
+extern LPALEFFECTI oal_alEffecti;
+extern LPALEFFECTIV oal_alEffectiv;
+extern LPALEFFECTF oal_alEffectf;
+extern LPALEFFECTFV oal_alEffectfv;
+extern LPALGETEFFECTI oal_alGetEffecti;
+extern LPALGETEFFECTIV oal_alGetEffectiv;
+extern LPALGETEFFECTF oal_alGetEffectf;
+extern LPALGETEFFECTFV oal_alGetEffectfv;
 
 // Filters
 
-extern LPALGENFILTERS alGenFilters;
-extern LPALDELETEFILTERS alDeleteFilters;
-extern LPALISFILTER alIsFilter;
-extern LPALFILTERI alFilteri;
-extern LPALFILTERIV alFilteriv;
-extern LPALFILTERF alFilterf;
-extern LPALFILTERFV alFilterfv;
-extern LPALGETFILTERI alGetFilteri;
-extern LPALGETFILTERIV alGetFilteriv;
-extern LPALGETFILTERF alGetFilterf;
-extern LPALGETFILTERFV alGetFilterfv;
+extern LPALGENFILTERS oal_alGenFilters;
+extern LPALDELETEFILTERS oal_alDeleteFilters;
+extern LPALISFILTER oal_alIsFilter;
+extern LPALFILTERI oal_alFilteri;
+extern LPALFILTERIV oal_alFilteriv;
+extern LPALFILTERF oal_alFilterf;
+extern LPALFILTERFV oal_alFilterfv;
+extern LPALGETFILTERI oal_alGetFilteri;
+extern LPALGETFILTERIV oal_alGetFilteriv;
+extern LPALGETFILTERF oal_alGetFilterf;
+extern LPALGETFILTERFV oal_alGetFilterfv;
+
+#define alGenAuxiliaryEffectSlots oal_alGenAuxiliaryEffectSlots
+#define alDeleteAuxiliaryEffectSlots oal_alDeleteAuxiliaryEffectSlots
+#define alIsAuxiliaryEffectSlot oal_alIsAuxiliaryEffectSlot
+#define alAuxiliaryEffectSloti oal_alAuxiliaryEffectSloti
+#define alAuxiliaryEffectSlotiv oal_alAuxiliaryEffectSlotiv
+#define alAuxiliaryEffectSlotf oal_alAuxiliaryEffectSlotf
+#define alAuxiliaryEffectSlotfv oal_alAuxiliaryEffectSlotfv
+#define alGetAuxiliaryEffectSloti oal_alGetAuxiliaryEffectSloti
+#define alGetAuxiliaryEffectSlotiv oal_alGetAuxiliaryEffectSlotiv
+#define alGetAuxiliaryEffectSlotf oal_alGetAuxiliaryEffectSlotf
+#define alGetAuxiliaryEffectSlotfv oal_alGetAuxiliaryEffectSlotfv
+
+#define alGenEffects oal_alGenEffects
+#define alDeleteEffects oal_alDeleteEffects
+#define alIsEffect oal_alIsEffect
+#define alEffecti oal_alEffecti
+#define alEffectiv oal_alEffectiv
+#define alEffectf oal_alEffectf
+#define alEffectfv oal_alEffectfv
+#define alGetEffecti oal_alGetEffecti
+#define alGetEffectiv oal_alGetEffectiv
+#define alGetEffectf oal_alGetEffectf
+#define alGetEffectfv oal_alGetEffectfv
+
+#define alGenFilters oal_alGenFilters
+#define alDeleteFilters oal_alDeleteFilters
+#define alIsFilter oal_alIsFilter
+#define alFilteri oal_alFilteri
+#define alFilteriv oal_alFilteriv
+#define alFilterf oal_alFilterf
+#define alFilterfv oal_alFilterfv
+#define alGetFilteri oal_alGetFilteri
+#define alGetFilteriv oal_alGetFilteriv
+#define alGetFilterf oal_alGetFilterf
+#define alGetFilterfv oal_alGetFilterfv
 
 
 typedef enum _eOALFilterType

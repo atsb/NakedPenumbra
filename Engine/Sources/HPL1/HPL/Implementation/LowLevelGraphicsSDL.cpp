@@ -1261,7 +1261,7 @@ static void ShutdownDisplayGammaPass()
 		   combiners intentionally operate on the caller's active unit. */
 		if(apTex == mpCurrentTexture[alUnit]) return;
 		if(GLEE_ARB_multitexture)
-			glActiveTextureARB(GL_TEXTURE0_ARB + alUnit);
+			glActiveTexture(GL_TEXTURE0_ARB + alUnit);
 
 		GLenum NewTarget=0;
 		if(apTex)
@@ -1315,7 +1315,7 @@ static void ShutdownDisplayGammaPass()
 
 	void cLowLevelGraphicsSDL::SetActiveTextureUnit(unsigned int alUnit)
 	{
-		glActiveTextureARB(GL_TEXTURE0_ARB + alUnit);
+		glActiveTexture(GL_TEXTURE0_ARB + alUnit);
 	}
 
 	//-----------------------------------------------------------------------
@@ -1468,11 +1468,11 @@ static void ShutdownDisplayGammaPass()
 		{
 			for(int i=0;i<4;i++)
 			{
-				glMultiTexCoord3fARB(GL_TEXTURE0_ARB,avVtx[i].tex.x,avVtx[i].tex.y,avVtx[i].tex.z);
+				glMultiTexCoord3f(GL_TEXTURE0_ARB,avVtx[i].tex.x,avVtx[i].tex.y,avVtx[i].tex.z);
 
 				for(int unit=0; unit<lExtraUnits; ++unit)
 				{
-					glMultiTexCoord3fARB(GL_TEXTURE0_ARB + unit + 1,
+					glMultiTexCoord3f(GL_TEXTURE0_ARB + unit + 1,
 										avExtraUvs[unit*4 + i].x, avExtraUvs[unit*4 + i].y, avExtraUvs[unit*4 + i].z);
 				}
 
@@ -1980,7 +1980,7 @@ static void ShutdownDisplayGammaPass()
 
 	void cLowLevelGraphicsSDL::SetBatchTextureUnitActive(unsigned int alUnit,bool abActive)
 	{
-		glClientActiveTextureARB(GL_TEXTURE0_ARB+alUnit);
+		glClientActiveTexture(GL_TEXTURE0_ARB+alUnit);
 
 		if(abActive==false){
 			glTexCoordPointer(3,GL_FLOAT,sizeof(float)*mlBatchStride, &mpVertexArray[7]);
@@ -2357,11 +2357,11 @@ static void ShutdownDisplayGammaPass()
 		glColorPointer(4,GL_FLOAT,sizeof(float)*mlBatchStride, &mpVertexArray[3]);
 		glNormalPointer(GL_FLOAT,sizeof(float)*mlBatchStride, &mpVertexArray[10]);
 
-		glClientActiveTextureARB(GL_TEXTURE0_ARB);
+		glClientActiveTexture(GL_TEXTURE0_ARB);
 		glTexCoordPointer(3,GL_FLOAT,sizeof(float)*mlBatchStride, &mpVertexArray[7]);
-		glClientActiveTextureARB(GL_TEXTURE1_ARB);
+		glClientActiveTexture(GL_TEXTURE1_ARB);
 		glTexCoordPointer(3,GL_FLOAT,sizeof(float)*mlBatchStride, &mpVertexArray[7]);
-		glClientActiveTextureARB(GL_TEXTURE2_ARB);
+		glClientActiveTexture(GL_TEXTURE2_ARB);
 		glTexCoordPointer(3,GL_FLOAT,sizeof(float)*mlBatchStride, &mpVertexArray[7]);
 	}
 
@@ -2380,29 +2380,29 @@ static void ShutdownDisplayGammaPass()
 
 
 		if(aFlags & eVtxBatchFlag_Texture0){
-			glClientActiveTextureARB(GL_TEXTURE0_ARB);
+			glClientActiveTexture(GL_TEXTURE0_ARB);
 			glEnableClientState(GL_TEXTURE_COORD_ARRAY );
 		}
 		else {
-			glClientActiveTextureARB(GL_TEXTURE0_ARB);
+			glClientActiveTexture(GL_TEXTURE0_ARB);
 			glDisableClientState(GL_TEXTURE_COORD_ARRAY );
 		}
 
 		if(aFlags & eVtxBatchFlag_Texture1){
-			glClientActiveTextureARB(GL_TEXTURE1_ARB);
+			glClientActiveTexture(GL_TEXTURE1_ARB);
 			glEnableClientState(GL_TEXTURE_COORD_ARRAY );
 		}
 		else {
-			glClientActiveTextureARB(GL_TEXTURE1_ARB);
+			glClientActiveTexture(GL_TEXTURE1_ARB);
 			glDisableClientState(GL_TEXTURE_COORD_ARRAY );
 		}
 
 		if(aFlags & eVtxBatchFlag_Texture2){
-			glClientActiveTextureARB(GL_TEXTURE2_ARB);
+			glClientActiveTexture(GL_TEXTURE2_ARB);
 			glEnableClientState(GL_TEXTURE_COORD_ARRAY );
 		}
 		else {
-			glClientActiveTextureARB(GL_TEXTURE2_ARB);
+			glClientActiveTexture(GL_TEXTURE2_ARB);
 			glDisableClientState(GL_TEXTURE_COORD_ARRAY );
 		}
 

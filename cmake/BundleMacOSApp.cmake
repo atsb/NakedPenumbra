@@ -9,7 +9,7 @@
 # Expected -D variables:
 #   APP_BUNDLE        Path to PenumbraOverture.app
 #   EXECUTABLE        Path to PenumbraOverture.app/Contents/MacOS/PenumbraOverture
-#   SEARCH_DIRS_PIPE  Optional '|' delimited directories to search for dylibs/frameworks
+#   SEARCH_DIRS_CSV   Optional ',' delimited directories to search for dylibs/frameworks
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -29,8 +29,8 @@ file(MAKE_DIRECTORY "${FRAMEWORKS_DIR}")
 file(MAKE_DIRECTORY "${RESOURCES_DIR}")
 
 set(SEARCH_DIRS "")
-if(DEFINED SEARCH_DIRS_PIPE AND NOT "${SEARCH_DIRS_PIPE}" STREQUAL "")
-    string(REPLACE "|" ";" SEARCH_DIRS "${SEARCH_DIRS_PIPE}")
+if(DEFINED SEARCH_DIRS_CSV AND NOT "${SEARCH_DIRS_CSV}" STREQUAL "")
+    string(REPLACE "," ";" SEARCH_DIRS "${SEARCH_DIRS_CSV}")
 endif()
 list(APPEND SEARCH_DIRS "${FRAMEWORKS_DIR}" "/opt/homebrew/lib" "/usr/local/lib" "/Library/Frameworks")
 list(REMOVE_DUPLICATES SEARCH_DIRS)
@@ -199,6 +199,9 @@ while(_queue)
                 file(REAL_PATH "${_resolved}" _real_src)
                 message(STATUS "Bundling macOS dylib: ${_dep_name} (from ${_real_src})")
                 file(COPY_FILE "${_real_src}" "${_dest_dylib}")
+            endif()
+            list(FIND _bundled_items "${_dest_dylib}" _already_processed)
+            if(_already_processed EQUAL -1)
                 execute_process(COMMAND chmod u+w "${_dest_dylib}")
                 execute_process(
                     COMMAND "${INSTALL_NAME_TOOL_EXECUTABLE}" -id "${_new_ref}" "${_dest_dylib}"

@@ -22,45 +22,45 @@ extern cOAL_Device* gpDevice;
 
 // Effect Slots
 
-LPALGENAUXILIARYEFFECTSLOTS alGenAuxiliaryEffectSlots = NULL;
-LPALDELETEAUXILIARYEFFECTSLOTS alDeleteAuxiliaryEffectSlots = NULL;
-LPALISAUXILIARYEFFECTSLOT alIsAuxiliaryEffectSlot = NULL;
-LPALAUXILIARYEFFECTSLOTI alAuxiliaryEffectSloti = NULL;
-LPALAUXILIARYEFFECTSLOTIV alAuxiliaryEffectSlotiv = NULL;
-LPALAUXILIARYEFFECTSLOTF alAuxiliaryEffectSlotf = NULL;
-LPALAUXILIARYEFFECTSLOTFV alAuxiliaryEffectSlotfv = NULL;
-LPALGETAUXILIARYEFFECTSLOTI alGetAuxiliaryEffectSloti = NULL;
-LPALGETAUXILIARYEFFECTSLOTIV alGetAuxiliaryEffectSlotiv = NULL;
-LPALGETAUXILIARYEFFECTSLOTF alGetAuxiliaryEffectSlotf = NULL;
-LPALGETAUXILIARYEFFECTSLOTFV alGetAuxiliaryEffectSlotfv = NULL;
+LPALGENAUXILIARYEFFECTSLOTS oal_alGenAuxiliaryEffectSlots = NULL;
+LPALDELETEAUXILIARYEFFECTSLOTS oal_alDeleteAuxiliaryEffectSlots = NULL;
+LPALISAUXILIARYEFFECTSLOT oal_alIsAuxiliaryEffectSlot = NULL;
+LPALAUXILIARYEFFECTSLOTI oal_alAuxiliaryEffectSloti = NULL;
+LPALAUXILIARYEFFECTSLOTIV oal_alAuxiliaryEffectSlotiv = NULL;
+LPALAUXILIARYEFFECTSLOTF oal_alAuxiliaryEffectSlotf = NULL;
+LPALAUXILIARYEFFECTSLOTFV oal_alAuxiliaryEffectSlotfv = NULL;
+LPALGETAUXILIARYEFFECTSLOTI oal_alGetAuxiliaryEffectSloti = NULL;
+LPALGETAUXILIARYEFFECTSLOTIV oal_alGetAuxiliaryEffectSlotiv = NULL;
+LPALGETAUXILIARYEFFECTSLOTF oal_alGetAuxiliaryEffectSlotf = NULL;
+LPALGETAUXILIARYEFFECTSLOTFV oal_alGetAuxiliaryEffectSlotfv = NULL;
 
 // Effects
 
-LPALGENEFFECTS alGenEffects = NULL;
-LPALDELETEEFFECTS alDeleteEffects = NULL;
-LPALISEFFECT alIsEffect = NULL;
-LPALEFFECTI alEffecti = NULL;
-LPALEFFECTIV alEffectiv = NULL;
-LPALEFFECTF alEffectf = NULL;
-LPALEFFECTFV alEffectfv = NULL;
-LPALGETEFFECTI alGetEffecti = NULL;
-LPALGETEFFECTIV alGetEffectiv = NULL;
-LPALGETEFFECTF alGetEffectf = NULL;
-LPALGETEFFECTFV alGetEffectfv = NULL;
+LPALGENEFFECTS oal_alGenEffects = NULL;
+LPALDELETEEFFECTS oal_alDeleteEffects = NULL;
+LPALISEFFECT oal_alIsEffect = NULL;
+LPALEFFECTI oal_alEffecti = NULL;
+LPALEFFECTIV oal_alEffectiv = NULL;
+LPALEFFECTF oal_alEffectf = NULL;
+LPALEFFECTFV oal_alEffectfv = NULL;
+LPALGETEFFECTI oal_alGetEffecti = NULL;
+LPALGETEFFECTIV oal_alGetEffectiv = NULL;
+LPALGETEFFECTF oal_alGetEffectf = NULL;
+LPALGETEFFECTFV oal_alGetEffectfv = NULL;
 
 // Filters
 
-LPALGENFILTERS alGenFilters = NULL;
-LPALDELETEFILTERS alDeleteFilters = NULL;
-LPALISFILTER alIsFilter = NULL;
-LPALFILTERI alFilteri = NULL;
-LPALFILTERIV alFilteriv = NULL;
-LPALFILTERF alFilterf = NULL;
-LPALFILTERFV alFilterfv = NULL;
-LPALGETFILTERI alGetFilteri = NULL;
-LPALGETFILTERIV alGetFilteriv = NULL;
-LPALGETFILTERF alGetFilterf = NULL;
-LPALGETFILTERFV alGetFilterfv = NULL;
+LPALGENFILTERS oal_alGenFilters = NULL;
+LPALDELETEFILTERS oal_alDeleteFilters = NULL;
+LPALISFILTER oal_alIsFilter = NULL;
+LPALFILTERI oal_alFilteri = NULL;
+LPALFILTERIV oal_alFilteriv = NULL;
+LPALFILTERF oal_alFilterf = NULL;
+LPALFILTERFV oal_alFilterfv = NULL;
+LPALGETFILTERI oal_alGetFilteri = NULL;
+LPALGETFILTERIV oal_alGetFilteriv = NULL;
+LPALGETFILTERF oal_alGetFilterf = NULL;
+LPALGETFILTERFV oal_alGetFilterfv = NULL;
 
 cOAL_EFXManager::cOAL_EFXManager() : mlNumSlots(0), mpvSlots(NULL), mplstEffectList(NULL), mplstFilterList(NULL)  
 {
