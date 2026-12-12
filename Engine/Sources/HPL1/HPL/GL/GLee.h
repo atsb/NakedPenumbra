@@ -63,8 +63,12 @@
 	#define GL_GLEXT_LEGACY
 	#include <OpenGL/gl.h>
 #else // GLX
-	#define __glext_h_  /* prevent glext.h from being included  */
-	#define __glxext_h_ /* prevent glxext.h from being included */
+	#define __glext_h_      /* prevent legacy glext.h from being included */
+	#define __gl_glext_h_   /* prevent modern Mesa/Khronos glext.h from being included */
+	#define __glxext_h_     /* prevent legacy glxext.h from being included */
+	#define __glx_glxext_h_ /* prevent modern Mesa/Khronos glxext.h from being included */
+	#define GL_GLEXT_LEGACY
+	#define GLX_GLXEXT_LEGACY
 	#define GLX_GLXEXT_PROTOTYPES
 	#include <GL/gl.h>
 	#include <GL/glx.h>

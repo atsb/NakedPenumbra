@@ -1,57 +1,143 @@
-# NakedPenumbra (SDL3 + GLSL migration)
+# NakedPenumbra
 
-This is the HPL1 engine port for Penumbra: Overture. The platform layer now targets **SDL3** (including SDL3_image and SDL3_ttf) and the programmable renderer uses **standard OpenGL GLSL** instead of NVIDIA Cg.
+A modern, 64-bit, cross-platform port of **Penumbra: Overture** (HPL1 Engine) running on **SDL3**, **OpenGL GLSL**, **OpenAL Soft**, **AngelScript**, and **NewtonPenumbra**.
 
-## Windows build setup (CMake + vcpkg)
+In 2007, *Penumbra: Overture* shipped as a 32-bit game built on SDL 1.2, NVIDIA's long-dead Cg shader toolkit, FLTK dialog boxes, and a closed-source 32-bit `Newton.dll` (Newton Game Dynamics 1.53). Keeping that stack alive on modern 64-bit Windows, Linux, or Apple Silicon Macs was practically impossible.
 
-The root `CMakeLists.txt` is the build path for Windows, macOS, and Linux. It detects `C:\vcpkg` (or `VCPKG_ROOT` / `$HOME/vcpkg`, bootstrapping vcpkg automatically if none is found), activates the vcpkg toolchain before compiler detection, and uses `vcpkg.json` to install SDL3, SDL3_image, SDL3_ttf, OpenAL Soft, AngelScript, Ogg, Vorbis, Theora, and zlib. All legacy vendored binaries and headers (`Engine/SDK`) have been removed.
+NakedPenumbra strips out every obsolete binary dependency and brings the engine up to date so you can compile and play it natively on **Windows**, **macOS**, and **Linux** without hunting down twenty-year-old SDKs.
 
-### Quick build
+---
 
-1. Install Visual Studio 2026 with the **Desktop development with C++** workload and a recent CMake (the VS 2026 bundle is suitable).
-2. Install/checkout vcpkg at `C:\vcpkg`, or set `VCPKG_ROOT` to the path where it is installed.
-3. Open a Developer PowerShell/Command Prompt, then run `build-vcpkg.bat` from the repository root. It configures the project and builds the Release configuration by default. Set `BUILD_CONFIG=Debug` before launching it for a Debug build.
+## What Changed Under the Hood
 
-You can also open the folder in Visual Studio as a CMake project, or use the `windows-x64-vcpkg` configure preset. For a manual configure/build, run:
+- **First SDL3 port of Penumbra:** Replaced SDL 1.2 across window management, OpenGL context creation, input, surfaces, `SDL3_image`, `SDL3_ttf`, threading, clipboard, message boxes, and browser launching. Dropped FLTK and legacy OS-specific glue completely.
+- **No NVIDIA Cg — pure GLSL:** `cGLSLProgram` compiles and links standard GLSL 1.20 shaders on an OpenGL 2.1 compatibility context. The original Cg shader stages live translated under `core/programs/`, and OpenGL entry points load through `SDL_GL_GetProcAddress` across Windows, macOS, and Linux (no Carbon, AGL, or brittle GLX loader assumptions).
+- **64-bit Newton 1.53 reimplementation (`NewtonPenumbra`):** Because Newton 1.53 was closed-source and 32-bit only, [`third_party/NewtonPenumbra/newton_penumbra.cpp`](third_party/NewtonPenumbra/newton_penumbra.cpp) implements the Newton 1.53 C API surface used by HPL1 directly in portable C++14 — including GJK/EPA convex collision, BVH-accelerated static level meshes, sequential-impulse contact and joint solving, split positional stabilization, island sleeping, and swept CCD. Drawers slide, chairs tip, hanging lamps swing, and soft-body pillows settle cleanly on 64-bit x86_64 and ARM64.
+- **Full SDL3 Gamepad support:** Plug in an Xbox, PlayStation, Switch Pro, or Steam Deck controller and play from the title screen to the credits. Supports hot-plug/unplug, analog movement and camera/physics dragging, virtual cursor navigation in menus, inventory, notebook, and keypads, adjustable sensitivity/deadzone/invert-Y, and a dedicated **Configure Gamepad** rebinding menu alongside keyboard and mouse.
+- **Zero vendored SDK binaries:** The old 32-bit `Engine/SDK` libraries and headers are gone. Everything third-party (`SDL3`, `SDL3_image`, `SDL3_ttf`, `openal-soft`, `angelscript`, `libogg`, `libvorbis`, `libtheora`, `zlib`) comes from `vcpkg` via [`vcpkg.json`](vcpkg.json).
+- **Self-contained macOS `.app` bundle:** Building on macOS produces a standard `PenumbraOverture.app` with `Contents/Info.plist`, game assets in `Contents/Resources/`, non-system `.dylib` dependencies rewritten to `@rpath` inside `Contents/Frameworks/`, and ad-hoc code signing for Apple Silicon.
 
+---
+
+## Building From Source
+
+The root [`CMakeLists.txt`](CMakeLists.txt) handles dependency setup automatically. If you already have `vcpkg` installed (`VCPKG_ROOT`, `C:\vcpkg`, or `$HOME/vcpkg`), CMake picks it up; otherwise it clones and bootstraps a local copy into `build/vcpkg` for you.
+
+### Prerequisites
+
+- **CMake 3.25+** and **Git**
+- **Windows:** Visual Studio 2022/2026 with the *Desktop development with C++* workload
+- **macOS:** Xcode Command Line Tools, plus `brew install ninja pkg-config`
+- **Linux (Ubuntu/Debian):**
+  ```bash
+  sudo apt-get install -y \
+    build-essential ninja-build pkg-config zip unzip tar curl gettext \
+    autoconf automake autoconf-archive libtool bison flex gperf m4 nasm \
+    python3-jinja2 libltdl-dev \
+    libgl1-mesa-dev libglu1-mesa-dev libegl-dev \
+    libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+    libxi-dev libxinerama-dev libxss-dev libxfixes-dev \
+    libxrender-dev libxtst-dev \
+    libwayland-dev libxkbcommon-dev \
+    libudev-dev libasound2-dev libpulse-dev
+  ```
+
+### Configure & Compile
+
+**Windows (x64):**
 ```bat
-cmake -S . -B build\x64-windows -G "Visual Studio 18 2026" -A x64 ^
-  -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake ^
-  -DPENUMBRA_VCPKG_ROOT=C:/vcpkg -DVCPKG_TARGET_TRIPLET=x64-windows ^
-  -DVCPKG_MANIFEST_MODE=ON -DVCPKG_APPLOCAL_DEPS=ON
-cmake --build build\x64-windows --config Release --parallel
+cmake -S . -B build -A x64
+cmake --build build --config Release --parallel
+```
+Output: `build\bin\Release\PenumbraOverture.exe` (or just run `build-vcpkg.bat` from a Developer Prompt).
+
+**macOS (Apple Silicon / Intel):**
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+```
+Output: `build/bin/PenumbraOverture.app`
+
+**Linux (x64):**
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+```
+Output: `build/bin/PenumbraOverture`
+
+You can also use the included [`CMakePresets.json`](CMakePresets.json) (`windows-x64-vcpkg`, `macos`, `linux-x64`).
+
+---
+
+## Running With Game Data
+
+This repository contains **source code and translated GLSL shaders only** — none of the commercial *Penumbra: Overture* textures, models, levels, or audio files are included. You need a legitimate copy of the game (Steam, GOG, or retail).
+
+You can either point CMake at your existing install at configure time:
+
+```bash
+cmake -S . -B build -DPENUMBRA_GAME_DATA_DIR="/path/to/Penumbra Overture/redist"
 ```
 
-vcpkg will install the dependencies listed in `vcpkg.json` into the active triplet automatically. Use a clean build directory if switching between x64 and Win32, or between vcpkg triplets. Runtime DLL dependencies from vcpkg are copied next to the executable where supported; the GLSL `core/` assets are copied there as well.
+or copy your game's `resources.cfg`, `materials.cfg`, `config/`, and asset folders manually after building:
 
-**NewtonPenumbra (64-bit Newton 1.53 source implementation):** `PENUMBRA_USE_SOURCE_NEWTON_PENUMBRA=ON` (default) builds `third_party/NewtonPenumbra/newton_penumbra.cpp` against `third_party/NewtonPenumbra/Newton.h` as the native `NewtonPenumbra` static library for 64-bit Windows, macOS, and Linux builds. Set `PENUMBRA_USE_SOURCE_NEWTON_PENUMBRA=OFF` only if deliberately supplying an external Newton 1.53 library for the target architecture.
+- **Windows / Linux:** place the game data next to the `PenumbraOverture` executable (keeping the built `core/` folder in place so the GLSL shaders stay intact).
+- **macOS:** place the game data inside `PenumbraOverture.app/Contents/Resources/` (again keeping the bundled `core/` folder), then launch `PenumbraOverture.app` from Finder or `open build/bin/PenumbraOverture.app`.
 
-## Renderer notes
+---
 
-The new `cGLSLProgram` wrapper links GLSL vertex and fragment stages into normal OpenGL programs, caches linked pairs, replays HPL uniform values, maps texture uniforms/units, supports state matrices, and reports shader compile/link logs. The OpenGL context requests a desktop 2.1 compatibility context because this HPL1 renderer still uses fixed-function matrices and vertex arrays alongside GLSL.
+## Gamepad Defaults
 
-The supplied `programs.zip` added the original Cg source for 52 shader stages. They have now been translated into GLSL 1.20 assets under `core/programs/`, using the original basenames with `.vert` / `.frag` extensions. The translated stages preserve the Cg matrix math, semantic varyings, texture samplers, and `TEXUNIT` bindings; rectangle-texture post effects request `GL_ARB_texture_rectangle`. The renderer no longer links against NVIDIA Cg.
+Controller bindings work alongside keyboard and mouse without overwriting them, and every button can be remapped under **Options → Controls → Configure Gamepad**:
 
-The engine still contains references to shader stages that were **not** present in `programs.zip`. Those missing stages use the built-in compatibility fallback and will not reproduce the original effect fully. The complete list is in `core/programs/UNTRANSLATED_SHADER_REFERENCES.txt`. Install/copy the packaged `core/programs/` directory into the game's resource root beside the existing `core` data. The provided conversion script can be rerun against another directory of Cg files:
+| Action | Default Gamepad Input |
+|---|---|
+| Move | Left Stick |
+| Look / Drag Doors, Drawers & Valves | Right Stick |
+| Interact / Grab / Swing | `RT` (`R2`) |
+| Examine / Throw / Secondary | `LT` (`L2`) |
+| Jump / Menu Confirm | `A` (`Cross`) |
+| Crouch / Menu Back | `B` (`Circle`) |
+| Flashlight / Inventory Examine | `X` (`Square`) |
+| Glowstick | `Y` (`Triangle`) |
+| Sprint (click-latch while moving) | `L3` |
+| Interact Mode | `R3` |
+| Lean Left / Lean Right | `LB` / `RB` (`L1` / `R1`) |
+| Inventory | `Back` / `View` |
+| Notebook / Personal Notes *(Grab distance when holding an object)* | `D-Pad Up` / `D-Pad Down` |
+| Holster / Look Mode | `D-Pad Left` / `D-Pad Right` |
+| Pause / Menu | `Start` / `Menu` |
 
-```bat
-python tools\convert_hpl1_cg_to_glsl.py path\to\cg_programs core\programs
-```
+---
 
-Validation performed in this environment: all 52 GLSL stages compiled on Mesa's OpenGL compatibility context, and 21 representative vertex/fragment pairs linked successfully. The full Windows/MSVC game build and in-game rendering were not run here, so driver-specific behavior and exact visual parity still need Windows runtime testing.
+## Useful CMake Options
 
-## Notes
+| Option | Default | Description |
+|---|---|---|
+| `PENUMBRA_GAME_DATA_DIR` | repo root | Path to an existing Penumbra: Overture data directory to stage on build |
+| `PENUMBRA_COPY_GAME_DATA` | `ON` | Stage commercial game data from `PENUMBRA_GAME_DATA_DIR` when present |
+| `PENUMBRA_COPY_CORE_ASSETS` | `ON` | Copy the translated GLSL `core/` shaders beside the binary (or into `Contents/Resources`) |
+| `PENUMBRA_USE_SOURCE_NEWTON_PENUMBRA` | `ON` | Build and link the native 64-bit `NewtonPenumbra` static library |
+| `PENUMBRA_AUTO_VCPKG` | `ON` | Automatically clone and bootstrap `vcpkg` if no installation is found |
+| `PENUMBRA_MACOS_ICON` | *(auto)* | Optional `.icns` file bundled into `PenumbraOverture.app/Contents/Resources/` |
 
-- SDL3 removed several SDL 1.2 APIs rather than providing a compatibility layer. Window/context management, input events, relative mouse mode, surfaces, pixel formats, SDL_ttf functions, and thread types were moved to SDL3-era APIs.
-- SDL3 no longer exposes SDL 1.2 display gamma ramps. `SetGammaCorrection()` currently retains the configured value without applying a hardware gamma ramp.
-- The legacy SDL 1.2 headers, import libraries, and runtime DLLs have been removed so the project cannot silently fall back to them. A build could not be run in this Linux container because SDL3/SDL3_image/SDL3_ttf development headers/libraries and MSVC are not installed here.
+---
 
-Original repositories:
-- HPL1: https://github.com/FrictionalGames/HPL1Engine
-- OALWrapper: https://github.com/FrictionalGames/OALWrapper
-- Penumbra: Overture: https://github.com/FrictionalGames/PenumbraOverture
+## Diagnostics
 
+Two opt-in environment variables are available if you ever need to profile physics or startup timings:
 
-## AngelScript SDK selection
+- `NEWTONPENUMBRA_TRACE=1` — writes per-stage physics timings to `NewtonPenumbra.trace.log`
+- `NEWTONPENUMBRA_TRACE_PAIRS=1` — adds candidate-pair collision diagnostics
+- `PENUMBRA_STARTUP_TRACE=1` — writes loading-stage timestamps to `PenumbraStartup.trace.log`
 
-AngelScript is sourced exclusively from the active vcpkg triplet. `AngelScriptVersionCheck.h` rejects versions older than 2.30.0, and `std::string` is registered directly via `stdstring.cpp`.
+---
+
+## Credits & License
+
+Original open-source releases by **Frictional Games** (GPLv3):
+- [HPL1Engine](https://github.com/FrictionalGames/HPL1Engine)
+- [OALWrapper](https://github.com/FrictionalGames/OALWrapper)
+- [PenumbraOverture](https://github.com/FrictionalGames/PenumbraOverture)
+
+This port preserves the GPLv3 license of the upstream HPL1 and Penumbra: Overture codebases. Commercial game assets remain the property of Frictional Games.
