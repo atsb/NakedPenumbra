@@ -30,13 +30,13 @@ jobs:
             artifact_name: PenumbraOverture-macos
             vcpkg_triplet: arm64-osx-dynamic
             cmake_args: "-G Ninja -DCMAKE_BUILD_TYPE=Release"
-            bin_dir: build/bin
+            bin_dir: build/bin/Release
           - name: Linux x64
             os: ubuntu-latest
             artifact_name: PenumbraOverture-linux-x64
             vcpkg_triplet: x64-linux
             cmake_args: "-G Ninja -DCMAKE_BUILD_TYPE=Release"
-            bin_dir: build/bin
+            bin_dir: build/dist
 
     steps:
       - name: Checkout repository
@@ -47,7 +47,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            ninja-build pkg-config zip unzip tar curl gettext \
+            ninja-build pkg-config zip unzip tar curl gettext file patchelf \
             autoconf automake autoconf-archive libtool bison flex gperf m4 nasm \
             python3-jinja2 libltdl-dev \
             libgl1-mesa-dev libglu1-mesa-dev libegl-dev \
@@ -119,15 +119,48 @@ jobs:
         run: |
           cmake --build build --config Release --parallel
 
+      - name: Build Linux AppImage
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          tr -d '\r' < cmake/BuildLinuxAppImage.sh > build/BuildLinuxAppImage.sh
+          bash build/BuildLinuxAppImage.sh \
+            --source-dir "$PWD" \
+            --bin-dir "$PWD/build/bin/Release" \
+            --output "$PWD/build/dist/PenumbraOverture-x86_64.AppImage"
+
+      - name: Verify Linux AppImage
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          APPIMAGE="$PWD/build/dist/PenumbraOverture-x86_64.AppImage"
+          test -x "$APPIMAGE"
+          VERIFY_DIR="$(mktemp -d)"
+          trap 'rm -rf "$VERIFY_DIR"' EXIT
+          (cd "$VERIFY_DIR" && APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE" --appimage-extract >/dev/null)
+          test -x "$VERIFY_DIR/squashfs-root/AppRun"
+          test -f "$VERIFY_DIR/squashfs-root/penumbra-overture.desktop"
+          test -x "$VERIFY_DIR/squashfs-root/usr/bin/PenumbraOverture"
+          test -f "$VERIFY_DIR/squashfs-root/usr/share/penumbra/core/programs/Fallback01_Diffuse_Light_p1_vp.vert"
+          test -f "$VERIFY_DIR/squashfs-root/usr/share/doc/penumbra/README.md"
+          if [ -f COPYING ]; then test -f "$VERIFY_DIR/squashfs-root/usr/share/doc/penumbra/COPYING"; fi
+          echo "=== Bundled usr/lib ==="
+          ls -la "$VERIFY_DIR/squashfs-root/usr/lib"
+          echo "=== Runtime dynamic deps ==="
+          LD_LIBRARY_PATH="$VERIFY_DIR/squashfs-root/usr/lib" ldd "$VERIFY_DIR/squashfs-root/usr/bin/PenumbraOverture"
+
       - name: Verify macOS .app bundle
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          APP="build/bin/PenumbraOverture.app"
+          APP="build/bin/Release/PenumbraOverture.app"
           test -f "$APP/Contents/Info.plist"
           test -x "$APP/Contents/MacOS/PenumbraOverture"
           test -d "$APP/Contents/Frameworks"
           test -d "$APP/Contents/Resources/core"
+          test -f "$APP/Contents/Resources/PenumbraOverture.icns"
+          test -f "$APP/Contents/Resources/README.md"
+          if [ -f COPYING ]; then test -f "$APP/Contents/Resources/COPYING"; fi
           plutil -lint "$APP/Contents/Info.plist"
           otool -L "$APP/Contents/MacOS/PenumbraOverture"
           ls -la "$APP/Contents/Frameworks"
@@ -138,6 +171,11 @@ jobs:
         run: |
           mkdir -p dist
           cp -R "${{ matrix.bin_dir }}"/* dist/
+          for doc in README.md README COPYING COPYING.txt LICENSE LICENSE.md LICENSE.txt; do
+            if [ -f "$doc" ]; then
+              cp -f "$doc" dist/
+            fi
+          done
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

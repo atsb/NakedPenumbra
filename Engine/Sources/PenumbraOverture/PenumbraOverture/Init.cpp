@@ -18,6 +18,7 @@
  */
 #include "Init.h"
 #include "Implementation/GLSLProgram.h"
+#include <cstdlib>
 #include <fstream>
 #include "Player.h"
 #include "ButtonHandler.h"
@@ -146,7 +147,17 @@ bool CheckSupport(cInit *apInit)
 		"../../../../core/programs/Fallback01_Diffuse_Light_p1_vp.vert"
 	};
 	tString sVertexProbePath;
-	for(size_t iProbe = 0; iProbe < sizeof(asVertexProbePaths) / sizeof(asVertexProbePaths[0]); ++iProbe)
+	const char* pCoreDirEnv = getenv("PENUMBRA_CORE_DIR");
+	if(pCoreDirEnv && pCoreDirEnv[0] != '\0')
+	{
+		tString sEnvProbe = tString(pCoreDirEnv) + "/programs/Fallback01_Diffuse_Light_p1_vp.vert";
+		std::ifstream envProbeFile(sEnvProbe.c_str(), std::ios::in | std::ios::binary);
+		if(envProbeFile.good())
+		{
+			sVertexProbePath = sEnvProbe;
+		}
+	}
+	for(size_t iProbe = 0; sVertexProbePath.empty() && iProbe < sizeof(asVertexProbePaths) / sizeof(asVertexProbePaths[0]); ++iProbe)
 	{
 		std::ifstream probeFile(asVertexProbePaths[iProbe], std::ios::in | std::ios::binary);
 		if(probeFile.good())
@@ -464,6 +475,15 @@ bool cInit::Init(tString asCommandLine)
 	cMath::Randomize();
 
 	// RESOURCE INIT /////////////////////
+	if(const char* pCoreDir = getenv("PENUMBRA_CORE_DIR"))
+	{
+		if(pCoreDir[0] != '\0')
+		{
+			tString sCoreDir(pCoreDir);
+			mpGame->GetResources()->AddResourceDir(sCoreDir + "/programs");
+			mpGame->GetResources()->AddResourceDir(sCoreDir + "/textures");
+		}
+	}
 	mpGame->GetResources()->LoadResourceDirsFile("resources.cfg");
 
 	// LANGUAGE ////////////////////////////////

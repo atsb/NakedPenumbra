@@ -401,7 +401,12 @@ target_link_libraries(HPL1
         Penumbra::VorbisFile)
 
 if(WIN32)
-    add_executable(PenumbraOverture WIN32 ${PENUMBRA_GAME_SOURCES})
+    set(_penumbra_win32_resources "")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/PenumbraOverture.rc")
+        list(APPEND _penumbra_win32_resources
+            "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/PenumbraOverture.rc")
+    endif()
+    add_executable(PenumbraOverture WIN32 ${PENUMBRA_GAME_SOURCES} ${_penumbra_win32_resources})
 elseif(APPLE)
     add_executable(PenumbraOverture MACOSX_BUNDLE ${PENUMBRA_GAME_SOURCES})
 else()
@@ -482,6 +487,7 @@ if(APPLE)
     set(_penumbra_macos_icon_file "${PENUMBRA_MACOS_ICON}")
     if(NOT _penumbra_macos_icon_file)
         foreach(_icon_candidate IN ITEMS
+            "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/PenumbraOverture.icns"
             "${CMAKE_CURRENT_SOURCE_DIR}/PenumbraOverture.icns"
             "${CMAKE_CURRENT_SOURCE_DIR}/cmake/PenumbraOverture.icns"
             "${PENUMBRA_GAME_DATA_DIR}/PenumbraOverture.icns")
@@ -539,6 +545,20 @@ if(PENUMBRA_COPY_CORE_ASSETS)
             "${PENUMBRA_RESOURCES_OUTPUT_DIR}/core"
         COMMENT "Copying core shader and texture assets for PenumbraOverture")
 endif()
+
+# Stage documentation and license files (README / COPYING) alongside the
+# executable (or inside Contents/Resources on macOS before bundle signing).
+set(_penumbra_doc_files "")
+foreach(_doc_name IN ITEMS README.md README COPYING COPYING.txt LICENSE LICENSE.md LICENSE.txt)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_doc_name}")
+        list(APPEND _penumbra_doc_files "${CMAKE_CURRENT_SOURCE_DIR}/${_doc_name}")
+        add_custom_command(TARGET PenumbraOverture POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${CMAKE_CURRENT_SOURCE_DIR}/${_doc_name}"
+                "${PENUMBRA_RESOURCES_OUTPUT_DIR}/${_doc_name}"
+            COMMENT "Copying ${_doc_name} for PenumbraOverture")
+    endif()
+endforeach()
 
 # Stage the game's runtime data when present.
 if(PENUMBRA_COPY_GAME_DATA)
@@ -635,6 +655,9 @@ endif()
 install(TARGETS PenumbraOverture
     BUNDLE DESTINATION .
     RUNTIME DESTINATION .)
+if(_penumbra_doc_files)
+    install(FILES ${_penumbra_doc_files} DESTINATION .)
+endif()
 
 # Ensure the runtime beside the executable is the same OpenAL Soft DLL that
 # CMake found through vcpkg on Windows.

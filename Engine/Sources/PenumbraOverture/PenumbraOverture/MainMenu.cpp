@@ -18,6 +18,7 @@
  */
 #include "MainMenu.h"
 
+#include <cstdlib>
 #include "Init.h"
 #include "GraphicsHelper.h"
 #include "ButtonHandler.h"
@@ -1503,6 +1504,15 @@ public:
 		else
 		{
 			mpInit->mpGame->GetResources()->ClearResourceDirs();
+			if(const char* pCoreDir = getenv("PENUMBRA_CORE_DIR"))
+			{
+				if(pCoreDir[0] != '\0')
+				{
+					tString sCoreDir(pCoreDir);
+					mpInit->mpGame->GetResources()->AddResourceDir(sCoreDir + "/programs");
+					mpInit->mpGame->GetResources()->AddResourceDir(sCoreDir + "/textures");
+				}
+			}
 			mpInit->mpGame->GetResources()->AddResourceDir("core/programs");
 			mpInit->mpGame->GetResources()->AddResourceDir("core/textures");
 			mpInit->mpGame->GetResources()->LoadResourceDirsFile("resources.cfg");

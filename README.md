@@ -56,14 +56,16 @@ Output: `build\bin\Release\PenumbraOverture.exe` (or just run `build-vcpkg.bat` 
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ```
-Output: `build/bin/PenumbraOverture.app`
+Output: `build/bin/Release/PenumbraOverture.app`
 
 **Linux (x64):**
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
+# Optional: package a portable AppImage
+bash cmake/BuildLinuxAppImage.sh
 ```
-Output: `build/bin/PenumbraOverture`
+Output: `build/bin/Release/PenumbraOverture` (and `build/dist/PenumbraOverture-x86_64.AppImage` when packaged)
 
 You can also use the included [`CMakePresets.json`](CMakePresets.json) (`windows-x64-vcpkg`, `macos`, `linux-x64`).
 
@@ -81,8 +83,9 @@ cmake -S . -B build -DPENUMBRA_GAME_DATA_DIR="/path/to/Penumbra Overture/redist"
 
 or copy your game's `resources.cfg`, `materials.cfg`, `config/`, and asset folders manually after building:
 
-- **Windows / Linux:** place the game data next to the `PenumbraOverture` executable (keeping the built `core/` folder in place so the GLSL shaders stay intact).
-- **macOS:** place the game data inside `PenumbraOverture.app/Contents/Resources/` (again keeping the bundled `core/` folder), then launch `PenumbraOverture.app` from Finder or `open build/bin/PenumbraOverture.app`.
+- **Windows:** place the game data next to `PenumbraOverture.exe` (keeping the built `core/` folder in place so the GLSL shaders stay intact).
+- **Linux (AppImage):** drop `PenumbraOverture-x86_64.AppImage` into your Penumbra folder next to `resources.cfg` (or run it from that directory, or set `PENUMBRA_GAME_DATA_DIR`). The AppImage bundles its own GLSL shaders in `usr/share/penumbra/core` and automatically prioritizes them over the original Cg shaders without modifying your install. For a loose binary build, place the game data next to `PenumbraOverture` and keep the built `core/` folder.
+- **macOS:** place the game data inside `PenumbraOverture.app/Contents/Resources/` (again keeping the bundled `core/` folder), then launch `PenumbraOverture.app` from Finder or `open build/bin/Release/PenumbraOverture.app`.
 
 ---
 

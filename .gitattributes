@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.sh text eol=lf
+AppRun text eol=lf
+*.desktop text eol=lf

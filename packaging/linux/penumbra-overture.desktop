@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Penumbra: Overture
+Comment=64-bit SDL3/GLSL port of Penumbra: Overture (NakedPenumbra)
+Exec=PenumbraOverture
+Icon=penumbra-overture
+Categories=Game;AdventureGame;
+Terminal=false
+StartupNotify=true
