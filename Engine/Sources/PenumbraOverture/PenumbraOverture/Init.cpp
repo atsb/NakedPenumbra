@@ -430,12 +430,18 @@ bool cInit::Init(tString asCommandLine)
 	Vars.AddBool("UseSoundHardware",mbUseSoundHardware);
 	Vars.AddBool("ForceGeneric", mpConfig->GetBool("Sound", "ForceGeneric", false));
 	Vars.AddInt("MaxSoundChannels",mlMaxSoundChannels);
-	Vars.AddInt("StreamUpdateFreq",mlStreamUpdateFreq);
+	// The legacy 10 Hz poll can outlast the entire 4 x 4096 byte queue.
+	// Keep the stored preference intact while enforcing a safe refill cadence.
+	const int refillHz = mlStreamUpdateFreq < 25 ? 25 : mlStreamUpdateFreq;
+	Vars.AddInt("StreamUpdateFreq", refillHz > 1000 ? 1000 : refillHz);
     Vars.AddBool("UseSoundThreading", mbUseSoundThreading);
 	Vars.AddBool("UseVoiceManagement", mpConfig->GetBool("Sound","UseVoiceManagement",true));
 	Vars.AddInt("MaxMonoChannelsHint",mlMaxMonoChannelsHint);
 	Vars.AddInt("MaxStereoChannelsHint",mlMaxStereoChannelsHint);
-	Vars.AddInt("StreamBufferSize",mpConfig->GetInt("Sound", "StreamBufferSize", 64));
+	// OALWrapper expects bytes. Four 16 KiB blocks cover 341 ms at
+	// 48 kHz stereo PCM16, leaving headroom for startup stalls.
+	const int blockBytes = mpConfig->GetInt("Sound", "StreamBufferSize", 16384);
+	Vars.AddInt("StreamBufferSize", blockBytes < 16384 ? 16384 : blockBytes);
 	Vars.AddInt("StreamBufferCount",mpConfig->GetInt("Sound", "StreamBufferCount", 4));
 	Vars.AddString("DeviceName",mpConfig->GetString("Sound", "DeviceName", "NULL"));
 	Vars.AddString("WindowCaption", "Penumbra Loading...");
@@ -460,8 +466,8 @@ bool cInit::Init(tString asCommandLine)
 	}
 
 
-	//Make sure hardware is really used.
-	mbUseSoundHardware = mpGame->GetSound()->GetLowLevel()->IsHardwareAccelerated();
+	// Keep the requested setting for the menu and config. OpenAL Soft
+	// reports software mixing even when the user requested hardware.
 
 	mpGame->GetGraphics()->GetLowLevel()->SetVsyncActive(mbVsync);
 
