@@ -135,12 +135,22 @@ if(ANDROID)
         set(PENUMBRA_ANDROID_VCPKG_PREFIX "${PENUMBRA_ANDROID_VCPKG_ROOT}/${_penumbra_android_triplet}" CACHE PATH
             "vcpkg installed prefix for Android dependencies")
     endif()
-    file(GLOB _penumbra_vcpkg_share_dirs LIST_DIRECTORIES true "${PENUMBRA_ANDROID_VCPKG_PREFIX}/share/*")
-    list(PREPEND CMAKE_PREFIX_PATH "${PENUMBRA_ANDROID_VCPKG_PREFIX}" ${_penumbra_vcpkg_share_dirs})
+    list(PREPEND CMAKE_PREFIX_PATH "${PENUMBRA_ANDROID_VCPKG_PREFIX}")
     list(APPEND CMAKE_FIND_ROOT_PATH "${PENUMBRA_ANDROID_VCPKG_PREFIX}")
     set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
-    set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
-    set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
+    set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+    set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+    file(GLOB _penumbra_vcpkg_configs
+        "${PENUMBRA_ANDROID_VCPKG_PREFIX}/share/*/*Config.cmake"
+        "${PENUMBRA_ANDROID_VCPKG_PREFIX}/share/*/*-config.cmake"
+        "${PENUMBRA_ANDROID_VCPKG_PREFIX}/lib/cmake/*/*Config.cmake"
+        "${PENUMBRA_ANDROID_VCPKG_PREFIX}/lib/cmake/*/*-config.cmake")
+    foreach(_cfg IN LISTS _penumbra_vcpkg_configs)
+        get_filename_component(_cfg_dir "${_cfg}" DIRECTORY)
+        get_filename_component(_cfg_name "${_cfg}" NAME)
+        string(REGEX REPLACE "(Config|-config)\\.cmake$" "" _pkg_name "${_cfg_name}")
+        set(${_pkg_name}_DIR "${_cfg_dir}" CACHE PATH "" FORCE)
+    endforeach()
 endif()
 
 add_compile_definitions(PENUMBRA_CMAKE_BUILD=1)
