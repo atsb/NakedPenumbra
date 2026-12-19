@@ -1,0 +1,60 @@
+name: Release on Tag
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [ build ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          mkdir -p release-assets
+
+          if [ -d artifacts/PenumbraOverture-windows-x64 ]; then
+            (cd artifacts/PenumbraOverture-windows-x64 && zip -r ../../release-assets/PenumbraOverture-windows-x64.zip .)
+          fi
+
+          if [ -d artifacts/PenumbraOverture-macos ]; then
+            (cd artifacts/PenumbraOverture-macos && zip -ry ../../release-assets/PenumbraOverture-macos-arm64.zip .)
+          fi
+
+          if [ -f artifacts/PenumbraOverture-linux-x64/PenumbraOverture-x86_64.AppImage ]; then
+            cp artifacts/PenumbraOverture-linux-x64/PenumbraOverture-x86_64.AppImage \
+               release-assets/PenumbraOverture-linux-x86_64.AppImage
+          fi
+
+          if [ -f artifacts/PenumbraOverture-android/PenumbraOverture-android-universal.apk ]; then
+            cp artifacts/PenumbraOverture-android/PenumbraOverture-android-universal.apk \
+               release-assets/PenumbraOverture-android-universal.apk
+          fi
+
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: NakedPenumbra ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: release-assets/*
