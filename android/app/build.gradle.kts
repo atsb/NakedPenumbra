@@ -20,7 +20,8 @@ android {
                 abiFilters += envAbis.split(",").map { it.trim() }.filter { it.isNotEmpty() }
             } else {
                 abiFilters += "arm64-v8a"
-                if (File(rootProject.projectDir, "vcpkg_installed/x64-android-release").isDirectory) {
+                if (File(rootProject.projectDir, "vcpkg_installed/x86_64/x64-android-release").isDirectory ||
+                    File(rootProject.projectDir, "vcpkg_installed/x64-android-release").isDirectory) {
                     abiFilters += "x86_64"
                 }
             }

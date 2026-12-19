@@ -265,12 +265,14 @@ jobs:
           VCPKG_BIN="${VCPKG_INSTALLATION_ROOT}/vcpkg"
           "$VCPKG_BIN" install \
             --triplet=arm64-android-release \
-            --x-install-root="$PWD/android/vcpkg_installed" \
+            --x-install-root="$PWD/android/vcpkg_installed/arm64-v8a" \
             --overlay-triplets="$PWD/cmake/vcpkg-triplets"
           "$VCPKG_BIN" install \
             --triplet=x64-android-release \
-            --x-install-root="$PWD/android/vcpkg_installed" \
+            --x-install-root="$PWD/android/vcpkg_installed/x86_64" \
             --overlay-triplets="$PWD/cmake/vcpkg-triplets"
+          test -f "$PWD/android/vcpkg_installed/arm64-v8a/arm64-android-release/share/sdl3/SDL3Config.cmake"
+          test -f "$PWD/android/vcpkg_installed/x86_64/x64-android-release/share/sdl3/SDL3Config.cmake"
 
       - name: Dump Android vcpkg diagnostics on failure
         if: failure()

@@ -148,11 +148,11 @@ bash cmake/BuildLinuxAppImage.sh
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
 
 vcpkg install --triplet=arm64-android-release \
-  --x-install-root="$PWD/android/vcpkg_installed" \
+  --x-install-root="$PWD/android/vcpkg_installed/arm64-v8a" \
   --overlay-triplets="$PWD/cmake/vcpkg-triplets"
 
 vcpkg install --triplet=x64-android-release \
-  --x-install-root="$PWD/android/vcpkg_installed" \
+  --x-install-root="$PWD/android/vcpkg_installed/x86_64" \
   --overlay-triplets="$PWD/cmake/vcpkg-triplets"
 
 cd android
