@@ -46,6 +46,11 @@ namespace hpl {
 
 	cSDLGameSetup::cSDLGameSetup()
 	{
+#ifdef __ANDROID__
+		SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+		SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+		SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
+#endif
 		if (!SDL_Init(SDL_INIT_VIDEO)) {
 			FatalError("Error Initializing Display: %s",SDL_GetError());
 			exit(1);

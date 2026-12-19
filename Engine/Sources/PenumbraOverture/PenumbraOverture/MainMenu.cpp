@@ -1555,14 +1555,95 @@ cMainMenuWidget_Text *gpGammaText2=NULL;
 cMainMenuWidget_Text *gpFSAAText=NULL;
 cMainMenuWidget_Text *gpDoFText=NULL;
 
-cVector2l gvResolutions[] = {cVector2l(640,480), cVector2l(800,600), cVector2l(1024, 768),
-							cVector2l(1152,864),cVector2l(1280,720),cVector2l(1280,768),
-							cVector2l(1280,800),cVector2l(1280,960),cVector2l(1280,1024),
-							cVector2l(1360,768),cVector2l(1360,1024),cVector2l(1400,1050),
-							cVector2l(1440,900),cVector2l(1680,1050),cVector2l(1600,1200), 
-							cVector2l(1920,1080),cVector2l(1920,1200)
-						};
-int glResolutionNum = 17;
+#include <SDL3/SDL.h>
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+static std::vector<cVector2l> BuildSupportedResolutions(cInit *apInit)
+{
+	std::vector<cVector2l> vRes;
+
+	SDL_DisplayID displayID = SDL_GetPrimaryDisplay();
+	const SDL_DisplayMode *pDesktop = displayID ? SDL_GetDesktopDisplayMode(displayID) : NULL;
+
+	int nativeW = 0, nativeH = 0;
+	if (pDesktop && pDesktop->w > 0 && pDesktop->h > 0)
+	{
+		nativeW = pDesktop->w;
+		nativeH = pDesktop->h;
+	}
+	else if (apInit && apInit->mpGame && apInit->mpGame->GetGraphics())
+	{
+		cVector2f vCur = apInit->mpGame->GetGraphics()->GetLowLevel()->GetScreenSize();
+		nativeW = (int)vCur.x;
+		nativeH = (int)vCur.y;
+	}
+
+	if (nativeW > 0 && nativeH > 0)
+	{
+		int longSide = nativeW >= nativeH ? nativeW : nativeH;
+		int shortSide = nativeW >= nativeH ? nativeH : nativeW;
+		const float fNativeRatio = (float)longSide / (float)shortSide;
+
+		int modeCount = 0;
+		SDL_DisplayMode **ppModes = displayID ? SDL_GetFullscreenDisplayModes(displayID, &modeCount) : NULL;
+		for (int i = 0; ppModes && i < modeCount; ++i)
+		{
+			const SDL_DisplayMode *m = ppModes[i];
+			if (!m || m->w <= 0 || m->h <= 0) continue;
+			int mw = m->w >= m->h ? m->w : m->h;
+			int mh = m->w >= m->h ? m->h : m->w;
+			float fRatio = (float)mw / (float)mh;
+			if (std::fabs(fRatio - fNativeRatio) > 0.02f) continue;
+
+			cVector2l cand(mw, mh);
+			bool bDup = false;
+			for (size_t j = 0; j < vRes.size(); ++j)
+			{
+				if (vRes[j] == cand) { bDup = true; break; }
+			}
+			if (!bDup) vRes.push_back(cand);
+		}
+		if (ppModes) SDL_free(ppModes);
+
+		cVector2l nativeCand(longSide, shortSide);
+		bool bHasNative = false;
+		for (size_t j = 0; j < vRes.size(); ++j)
+		{
+			if (vRes[j] == nativeCand) { bHasNative = true; break; }
+		}
+		if (!bHasNative) vRes.push_back(nativeCand);
+
+		if (vRes.size() <= 1)
+		{
+			const float kScales[] = { 0.50f, 0.6666667f, 0.75f, 0.85f };
+			for (size_t s = 0; s < sizeof(kScales) / sizeof(kScales[0]); ++s)
+			{
+				int sw = ((int)(longSide * kScales[s] + 0.5f)) & ~1;
+				int sh = ((int)(shortSide * kScales[s] + 0.5f)) & ~1;
+				if (sw < 640 || sh < 480) continue;
+				cVector2l scaled(sw, sh);
+				bool bDup = false;
+				for (size_t j = 0; j < vRes.size(); ++j)
+				{
+					if (vRes[j] == scaled) { bDup = true; break; }
+				}
+				if (!bDup) vRes.push_back(scaled);
+			}
+		}
+
+		std::sort(vRes.begin(), vRes.end(), [](const cVector2l &a, const cVector2l &b) {
+			return (a.x != b.x) ? (a.x < b.x) : (a.y < b.y);
+		});
+	}
+
+	if (vRes.empty() && apInit)
+	{
+		vRes.push_back(apInit->mvScreenSize);
+	}
+	return vRes;
+}
 
 tString gvTextureQuality[] = {"High","Medium","Low"};
 int glTextureQualityNum = 3;
@@ -1895,14 +1976,15 @@ public:
 
 	void OnMouseDown(eMButton aButton)
 	{
-		int lCurrentNum =0;
+		std::vector<cVector2l> vResolutions = BuildSupportedResolutions(mpInit);
+		if (vResolutions.empty()) return;
 
-		//get current num
-        for(int i=0; i<glResolutionNum; ++i)
+		int lCurrentNum = (int)vResolutions.size() - 1;
+		for (size_t i = 0; i < vResolutions.size(); ++i)
 		{
-			if(gvResolutions[i] == mpInit->mvScreenSize)
+			if (vResolutions[i] == mpInit->mvScreenSize)
 			{
-				lCurrentNum = i;
+				lCurrentNum = (int)i;
 				break;
 			}
 		}
@@ -1910,15 +1992,15 @@ public:
 		if(aButton == eMButton_Left)
 		{
 			lCurrentNum++;
-			if(lCurrentNum >= glResolutionNum) lCurrentNum =0;
+			if(lCurrentNum >= (int)vResolutions.size()) lCurrentNum = 0;
 		}
 		else if(aButton == eMButton_Right)
 		{
 			lCurrentNum--;
-			if(lCurrentNum < 0) lCurrentNum =glResolutionNum-1;
+			if(lCurrentNum < 0) lCurrentNum = (int)vResolutions.size() - 1;
 		}
 
-		mpInit->mvScreenSize = gvResolutions[lCurrentNum];
+		mpInit->mvScreenSize = vResolutions[lCurrentNum];
 
 		char sTempVec[256];
 		sprintf(sTempVec,"%d x %d",mpInit->mvScreenSize.x, mpInit->mvScreenSize.y);
@@ -3978,6 +4060,18 @@ void cMainMenu::CreateWidgets()
 	//Text
 	vPos = cVector3f(vTextStart.x+12, vTextStart.y+37, vTextStart.z);
 
+	{
+		std::vector<cVector2l> vSupportedRes = BuildSupportedResolutions(mpInit);
+		if (!vSupportedRes.empty())
+		{
+			bool bFound = false;
+			for (size_t i = 0; i < vSupportedRes.size(); ++i)
+			{
+				if (vSupportedRes[i] == mpInit->mvScreenSize) { bFound = true; break; }
+			}
+			if (!bFound) mpInit->mvScreenSize = vSupportedRes.back();
+		}
+	}
 	sprintf(sTempVec,"%d x %d",mpInit->mvScreenSize.x, mpInit->mvScreenSize.y);
 	sText = cString::To16Char(sTempVec);
 	gpResolutionText = hplNew( cMainMenuWidget_Text,(mpInit,vPos,sText,20,eFontAlign_Left) );

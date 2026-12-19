@@ -1,7 +1,5 @@
 #version 120
 #extension GL_ARB_texture_rectangle : enable
-// Translation of refract_water_fp.cg. The normal/eye varyings are declared for
-// interface compatibility although the corresponding Fresnel code is commented out in Cg.
 varying vec4 hplColor0;
 varying vec4 hplTexCoord0;
 varying vec4 hplTexCoord1;
@@ -36,8 +34,6 @@ void main()
     if (screenColor.a < 0.5)
         screenColor = texture2DRect(screenMapU0, inPos.xy);
 
-    // Cg only defines RGB before the scalar operations. Preserve sampled scene
-    // alpha deterministically rather than leaking an undefined output component.
     vec4 outputColor = vec4(screenColor.rgb * waterColor, screenColor.a);
     float reflection = clamp(dot(vec3(1.0 / 3.0), offset), 0.0, 1.0);
     outputColor.rgb *= reflection * 0.5 + 0.5;

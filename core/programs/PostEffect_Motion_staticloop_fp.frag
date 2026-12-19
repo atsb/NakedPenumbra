@@ -1,6 +1,5 @@
 #version 120
 #extension GL_ARB_texture_rectangle : enable
-// Translation of PostEffect_Motion_staticloop_fp.cg (fixed 16-tap path).
 varying vec4 hplTex0;
 varying vec4 hplTex1;
 uniform sampler2DRect screenTexU0;

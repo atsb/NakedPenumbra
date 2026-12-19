@@ -333,10 +333,18 @@ namespace hpl {
 
 		//////////////////////////////////
 		//Bind and draw the buffer
-		glBindBufferARB(GL_ELEMENT_ARRAY_BUFFER_ARB,mlElementHandle);
-
 		int lSize = mlElementNum;
 		if(mlElementNum<0) lSize = GetIndexNum();
+
+#if defined(__ANDROID__) || defined(HPL_USE_GLES)
+		if (mode == GL_QUADS && !mvIndexArray.empty())
+		{
+			glBindBufferARB(GL_ELEMENT_ARRAY_BUFFER_ARB, 0);
+			glDrawElements(mode, lSize, GL_UNSIGNED_INT, &mvIndexArray[0]);
+			return;
+		}
+#endif
+		glBindBufferARB(GL_ELEMENT_ARRAY_BUFFER_ARB,mlElementHandle);
 
 		glDrawElements(mode,lSize,GL_UNSIGNED_INT, (char*) NULL);
 

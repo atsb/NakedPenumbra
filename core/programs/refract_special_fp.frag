@@ -1,6 +1,5 @@
 #version 120
 #extension GL_ARB_texture_rectangle : enable
-// Translation of refract_special_fp.cg.
 varying vec4 hplColor0;
 varying vec4 hplTexCoord0;
 uniform sampler2DRect screenMapU0;

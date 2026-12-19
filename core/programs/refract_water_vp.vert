@@ -1,5 +1,4 @@
 #version 120
-// Translation of refract_water_vp.cg.
 varying vec4 hplColor0;
 varying vec4 hplTexCoord0;
 varying vec4 hplTexCoord1;
@@ -20,7 +19,6 @@ void main()
     hplTexCoord1 = vec4(normal, 1.0);
     hplTexCoord2 = vec4(eyePos, 1.0);
 
-    // Preserve original Cg COLOR/TEXCOORD semantics for fixed-function passes.
     gl_FrontColor = hplColor0;
     gl_TexCoord[0] = hplTexCoord0;
     gl_TexCoord[1] = hplTexCoord1;

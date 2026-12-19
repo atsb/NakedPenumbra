@@ -1,0 +1,34 @@
+#version 120
+varying vec4 hplColor0;
+varying vec4 hplTexCoord0;
+varying vec4 hplTexCoord1;
+varying vec4 hplTexCoord2;
+varying vec4 hplTexCoord3;
+uniform sampler2D diffuseMapU0;
+uniform sampler2D normalMapU1;
+uniform sampler2D spotlightMapU3;
+uniform samplerCube normalCubeMapU2;
+void main() {
+    vec4 pos = gl_FragCoord;
+    vec4 lightColor = hplColor0;
+    vec3 uv = hplTexCoord0.xyz;
+    vec3 lightDir = hplTexCoord1.xyz;
+    vec3 halfVec = hplTexCoord2.xyz;
+    vec3 spotlightUv = hplTexCoord3.xyz;
+    vec4 oColor = vec4(0.0);
+vec3 diffuse =		texture2D(diffuseMapU0, (uv).xy).xyz;
+	
+	vec4 bumpVec =		texture2D(normalMapU1, (uv).xy);
+	bumpVec.xyz = (2*bumpVec.xyz)-1;
+
+	vec3 lightVec=		(2*textureCube(normalCubeMapU2, lightDir)-1).xyz;
+	halfVec =		(2*textureCube(normalCubeMapU2, halfVec)-1).xyz;
+    
+	vec4 spotColor =	texture2DProj(spotlightMapU3, spotlightUv);
+
+	float specular = clamp(dot(halfVec, bumpVec.xyz), 0.0, 1.0);
+	specular = pow(specular, 16) * lightColor.w * bumpVec.w * spotColor.w;
+	
+	oColor.xyz = specular + diffuse * dot(lightVec, bumpVec.xyz) *	lightColor.xyz * spotColor.xyz;
+    gl_FragColor = oColor;
+}

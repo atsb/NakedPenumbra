@@ -1,6 +1,5 @@
 #version 120
 #extension GL_ARB_texture_rectangle : enable
-// Auto-translated from the supplied HPL1 Cg shader; texture-unit suffixes preserve TEXUNIT semantics.
 varying vec4 hplColor0;
 varying vec4 hplTexCoord0;
 varying vec4 hplTexCoord1;
@@ -20,7 +19,5 @@ vec4 blurCol = texture2D(blurTexU0, (uv0).xy);
 	
 	blurCol *= blurCol; 
 	oColor.xyz = blurCol.xyz * dot(blurCol.xyz,vec3(0.3, 0.58, 0.12)) + screenCol.xyz;
-    /* Alpha is masked during the composite to preserve the destination alpha,
-       matching the Cg shader's RGB-only output assignment. */
     gl_FragColor = vec4(oColor.rgb, 1.0);
 }

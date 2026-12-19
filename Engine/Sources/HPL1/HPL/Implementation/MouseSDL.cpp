@@ -84,6 +84,9 @@ namespace hpl {
 
 			if (pEvent->type == SDL_EVENT_MOUSE_WHEEL)
 			{
+#ifdef __ANDROID__
+				if (pEvent->wheel.which == SDL_TOUCH_MOUSEID) continue;
+#endif
 				if (pEvent->wheel.y > 0.0f) mbWheelUpMoved = true;
 				if (pEvent->wheel.y < 0.0f) mbWheelDownMoved = true;
 				continue;
@@ -98,6 +101,9 @@ namespace hpl {
 
 			if(pEvent->type == SDL_EVENT_MOUSE_MOTION)
 			{
+#ifdef __ANDROID__
+				if (pEvent->motion.which == SDL_TOUCH_MOUSEID) continue;
+#endif
 				mvMouseAbsPos = cVector2f((float)pEvent->motion.x,(float)pEvent->motion.y);
 				mvMouseAbsPos = (mvMouseAbsPos/vScreenSize)*vVirtualSize;
 
@@ -110,6 +116,9 @@ namespace hpl {
 			}
 			else
 			{
+#ifdef __ANDROID__
+				if (pEvent->button.which == SDL_TOUCH_MOUSEID) continue;
+#endif
 				bool bButtonIsDown = pEvent->type==SDL_EVENT_MOUSE_BUTTON_DOWN;
 
 				//if(pEvent->button.button == SDL_BUTTON_LEFT)Log(" Wheel %d!\n",bButtonIsDown);

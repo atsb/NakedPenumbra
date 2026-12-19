@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Penumbra: Overture</string>
+    <string name="btn_select_folder">Select Game Data Folder</string>
+    <string name="btn_launch_game">Launch Penumbra: Overture</string>
+    <string name="controls_note">Controls: Gamepad, Mouse &amp; Keyboard. In-game screen tap reveals Android system bars for 8 seconds.</string>
+</resources>

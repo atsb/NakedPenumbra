@@ -17,7 +17,11 @@ endif()
 option(PENUMBRA_AUTO_VCPKG
     "Automatically clone and bootstrap vcpkg into the build directory if no vcpkg installation is found" ON)
 
-if(NOT CMAKE_TOOLCHAIN_FILE)
+if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android")
+    set(PENUMBRA_AUTO_VCPKG OFF CACHE BOOL "" FORCE)
+endif()
+
+if(NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "Android" AND NOT CMAKE_TOOLCHAIN_FILE)
     set(_penumbra_vcpkg_candidates "")
     if(DEFINED PENUMBRA_VCPKG_ROOT AND NOT PENUMBRA_VCPKG_ROOT STREQUAL "")
         list(APPEND _penumbra_vcpkg_candidates "${PENUMBRA_VCPKG_ROOT}")
@@ -117,6 +121,15 @@ project(NakedPenumbra
     LANGUAGES C CXX
 )
 
+if(ANDROID)
+    if(NOT DEFINED PENUMBRA_ANDROID_VCPKG_PREFIX OR PENUMBRA_ANDROID_VCPKG_PREFIX STREQUAL "")
+        set(PENUMBRA_ANDROID_VCPKG_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/android/vcpkg_installed/arm64-android-release" CACHE PATH
+            "vcpkg installed prefix for Android dependencies")
+    endif()
+    list(PREPEND CMAKE_PREFIX_PATH "${PENUMBRA_ANDROID_VCPKG_PREFIX}")
+    list(APPEND CMAKE_FIND_ROOT_PATH "${PENUMBRA_ANDROID_VCPKG_PREFIX}")
+endif()
+
 add_compile_definitions(PENUMBRA_CMAKE_BUILD=1)
 
 set(CMAKE_C_STANDARD 11)
@@ -176,6 +189,9 @@ if(PENUMBRA_VCPKG_ROOT AND VCPKG_TARGET_TRIPLET)
     list(APPEND _penumbra_vcpkg_prefixes
         "${PENUMBRA_VCPKG_ROOT}/installed/${VCPKG_TARGET_TRIPLET}")
 endif()
+if(ANDROID AND DEFINED PENUMBRA_ANDROID_VCPKG_PREFIX)
+    list(APPEND _penumbra_vcpkg_prefixes "${PENUMBRA_ANDROID_VCPKG_PREFIX}")
+endif()
 list(REMOVE_DUPLICATES _penumbra_vcpkg_prefixes)
 
 set(_penumbra_include_hints "")
@@ -193,7 +209,9 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/PenumbraFindLegacyLibrary.cmake")
 find_package(SDL3 CONFIG REQUIRED)
 find_package(SDL3_image CONFIG REQUIRED)
 find_package(SDL3_ttf CONFIG REQUIRED)
-find_package(OpenGL REQUIRED)
+if(NOT ANDROID)
+    find_package(OpenGL REQUIRED)
+endif()
 # Prefer vcpkg openal-soft CMake config over Apple's deprecated OpenAL.framework.
 find_package(OpenAL CONFIG QUIET)
 if(NOT OpenAL_FOUND)
@@ -224,14 +242,24 @@ penumbra_choose_target(PENUMBRA_SDL_TTF_TARGET "SDL3_ttf"
 if(NOT TARGET OpenAL::OpenAL)
     message(FATAL_ERROR "OpenAL was found, but the OpenAL::OpenAL target is missing. Install openal-soft using vcpkg.")
 endif()
-if(NOT TARGET OpenGL::GL)
-    message(FATAL_ERROR "CMake could not create OpenGL::GL. Install your platform's OpenGL development package.")
-endif()
 set(PENUMBRA_GLU_TARGET "")
-if(TARGET OpenGL::GLU)
-    set(PENUMBRA_GLU_TARGET OpenGL::GLU)
-elseif(NOT APPLE)
-    message(FATAL_ERROR "OpenGL GLU was not found. The legacy HPL1 renderer requires GLU (e.g. libglu1-mesa-dev on Linux or Windows SDK on Windows).")
+if(ANDROID)
+    find_library(PENUMBRA_GLESV3_LIB GLESv3 REQUIRED)
+    find_library(PENUMBRA_EGL_LIB EGL REQUIRED)
+    find_library(PENUMBRA_LOG_LIB log REQUIRED)
+    find_library(PENUMBRA_ANDROID_LIB android REQUIRED)
+    find_library(PENUMBRA_OPENSLES_LIB OpenSLES REQUIRED)
+    set(PENUMBRA_GL_TARGET ${PENUMBRA_GLESV3_LIB} ${PENUMBRA_EGL_LIB})
+else()
+    if(NOT TARGET OpenGL::GL)
+        message(FATAL_ERROR "CMake could not create OpenGL::GL. Install your platform's OpenGL development package.")
+    endif()
+    set(PENUMBRA_GL_TARGET OpenGL::GL)
+    if(TARGET OpenGL::GLU)
+        set(PENUMBRA_GLU_TARGET OpenGL::GLU)
+    elseif(NOT APPLE)
+        message(FATAL_ERROR "OpenGL GLU was not found. The legacy HPL1 renderer requires GLU (e.g. libglu1-mesa-dev on Linux or Windows SDK on Windows).")
+    endif()
 endif()
 
 # Dependencies that predate exported modern CMake targets are resolved from vcpkg or system paths.
@@ -322,6 +350,11 @@ if(WIN32)
 else()
     list(FILTER PENUMBRA_HPL_SOURCES EXCLUDE REGEX "Platform/win32\\.cpp$")
 endif()
+if(ANDROID)
+    list(FILTER PENUMBRA_HPL_SOURCES EXCLUDE REGEX "Implementation/GLee\\.c$")
+else()
+    list(FILTER PENUMBRA_HPL_SOURCES EXCLUDE REGEX "Implementation/HplGLES\\.cpp$")
+endif()
 
 file(GLOB_RECURSE PENUMBRA_OAL_SOURCES CONFIGURE_DEPENDS
     "${PENUMBRA_OAL_ROOT}/*.cpp" "${PENUMBRA_OAL_ROOT}/*.c")
@@ -350,6 +383,10 @@ foreach(_target IN ITEMS OALWrapper HPL1)
     endif()
     if(APPLE)
         target_compile_definitions(${_target} PRIVATE GL_SILENCE_DEPRECATION)
+    endif()
+    if(ANDROID)
+        target_compile_definitions(${_target} PUBLIC HPL_USE_GLES=1)
+        set_target_properties(${_target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
     endif()
 endforeach()
 
@@ -389,7 +426,7 @@ target_link_libraries(HPL1
         ${PENUMBRA_SDL_TARGET}
         ${PENUMBRA_SDL_IMAGE_TARGET}
         ${PENUMBRA_SDL_TTF_TARGET}
-        OpenGL::GL
+        ${PENUMBRA_GL_TARGET}
         ${PENUMBRA_GLU_TARGET}
         OpenAL::OpenAL
         OALWrapper
@@ -400,7 +437,11 @@ target_link_libraries(HPL1
         Penumbra::Vorbis
         Penumbra::VorbisFile)
 
-if(WIN32)
+if(ANDROID)
+    set(_penumbra_android_jni "${CMAKE_CURRENT_SOURCE_DIR}/android/app/src/main/cpp/penumbra_jni.cpp")
+    add_library(PenumbraOverture SHARED ${PENUMBRA_GAME_SOURCES} ${_penumbra_android_jni})
+    target_compile_definitions(PenumbraOverture PRIVATE HPL_USE_GLES=1)
+elseif(WIN32)
     set(_penumbra_win32_resources "")
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/PenumbraOverture.rc")
         list(APPEND _penumbra_win32_resources
@@ -436,6 +477,40 @@ target_include_directories(PenumbraOverture
         "${PENUMBRA_HPL_ROOT}"
         "${PENUMBRA_SOURCES_ROOT}/HPL1"
         "${PENUMBRA_OAL_ROOT}")
+if(ANDROID)
+    # Transitive static deps of FreeType (brotli + bzip2) in vcpkg arm64-android-release
+    find_library(PENUMBRA_BROTLIDEC_LIB NAMES brotlidec HINTS "${PENUMBRA_ANDROID_VCPKG_PREFIX}/lib")
+    find_library(PENUMBRA_BROTLICOMMON_LIB NAMES brotlicommon HINTS "${PENUMBRA_ANDROID_VCPKG_PREFIX}/lib")
+    find_library(PENUMBRA_BZ2_LIB NAMES bz2 HINTS "${PENUMBRA_ANDROID_VCPKG_PREFIX}/lib")
+    # Keep all SDL3 Android JNI entry points exported from libmain.so.
+    # Place --whole-archive BEFORE HPL1/OALWrapper so subsequent lazy references to libSDL3.a
+    # do not extract duplicate object files.
+    target_link_libraries(PenumbraOverture
+        PRIVATE
+            -Wl,--whole-archive $<TARGET_FILE:SDL3::SDL3-static> -Wl,--no-whole-archive
+            HPL1
+            OALWrapper
+            ${PENUMBRA_SDL_IMAGE_TARGET}
+            ${PENUMBRA_SDL_TTF_TARGET}
+            ${PENUMBRA_BROTLIDEC_LIB}
+            ${PENUMBRA_BROTLICOMMON_LIB}
+            ${PENUMBRA_BZ2_LIB}
+            ${PENUMBRA_GL_TARGET}
+            ${PENUMBRA_GLU_TARGET}
+            OpenAL::OpenAL
+            Penumbra::AngelScript
+            Penumbra::Newton
+            Penumbra::Theora
+            Penumbra::VorbisFile
+            Penumbra::Vorbis
+            Penumbra::Ogg
+            ${PENUMBRA_LOG_LIB}
+            ${PENUMBRA_ANDROID_LIB}
+            ${PENUMBRA_OPENSLES_LIB}
+            Threads::Threads
+            ${CMAKE_DL_LIBS}
+            m)
+else()
 target_link_libraries(PenumbraOverture
     PRIVATE
         HPL1
@@ -443,7 +518,7 @@ target_link_libraries(PenumbraOverture
         ${PENUMBRA_SDL_TARGET}
         ${PENUMBRA_SDL_IMAGE_TARGET}
         ${PENUMBRA_SDL_TTF_TARGET}
-        OpenGL::GL
+        ${PENUMBRA_GL_TARGET}
         ${PENUMBRA_GLU_TARGET}
         OpenAL::OpenAL
         Penumbra::AngelScript
@@ -452,8 +527,10 @@ target_link_libraries(PenumbraOverture
         Penumbra::VorbisFile
         Penumbra::Vorbis
         Penumbra::Ogg)
+endif()
 
-if(WIN32)
+if(ANDROID)
+elseif(WIN32)
     target_link_libraries(PenumbraOverture PRIVATE
         wsock32 ws2_32 comctl32 winmm user32 gdi32 shell32 advapi32)
 else()
@@ -461,6 +538,11 @@ else()
         Threads::Threads ${CMAKE_DL_LIBS})
 endif()
 
+if(ANDROID)
+    set_target_properties(PenumbraOverture PROPERTIES OUTPUT_NAME "main")
+    set(PENUMBRA_COPY_CORE_ASSETS OFF)
+    set(PENUMBRA_COPY_GAME_DATA OFF)
+else()
 # Match the legacy project layout while keeping all generated files in the
 # CMake build directory. On macOS, produce a self-contained, standards-compliant
 # PenumbraOverture.app bundle with game data in Contents/Resources and runtime
@@ -474,6 +556,7 @@ foreach(_config IN ITEMS Debug Release RelWithDebInfo MinSizeRel)
     set_target_properties(PenumbraOverture PROPERTIES
         "RUNTIME_OUTPUT_DIRECTORY_${_config_upper}" "${CMAKE_BINARY_DIR}/bin/${_config}")
 endforeach()
+endif()
 
 if(APPLE)
     if(DEFINED CMAKE_OSX_DEPLOYMENT_TARGET AND NOT CMAKE_OSX_DEPLOYMENT_TARGET STREQUAL "")
@@ -549,6 +632,7 @@ endif()
 # Stage documentation and license files (README / COPYING) alongside the
 # executable (or inside Contents/Resources on macOS before bundle signing).
 set(_penumbra_doc_files "")
+if(NOT ANDROID)
 foreach(_doc_name IN ITEMS README.md README COPYING COPYING.txt LICENSE LICENSE.md LICENSE.txt)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_doc_name}")
         list(APPEND _penumbra_doc_files "${CMAKE_CURRENT_SOURCE_DIR}/${_doc_name}")
@@ -559,6 +643,7 @@ foreach(_doc_name IN ITEMS README.md README COPYING COPYING.txt LICENSE LICENSE.
             COMMENT "Copying ${_doc_name} for PenumbraOverture")
     endif()
 endforeach()
+endif()
 
 # Stage the game's runtime data when present.
 if(PENUMBRA_COPY_GAME_DATA)

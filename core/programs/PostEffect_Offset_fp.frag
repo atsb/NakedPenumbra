@@ -1,5 +1,4 @@
 #version 120
-// Auto-translated from the supplied HPL1 Cg shader; texture-unit suffixes preserve TEXUNIT semantics.
 varying vec4 hplColor0;
 varying vec4 hplTexCoord0;
 uniform sampler2D ScreenBufferU0;

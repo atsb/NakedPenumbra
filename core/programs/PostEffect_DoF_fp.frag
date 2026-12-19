@@ -1,6 +1,5 @@
 #version 120
 #extension GL_ARB_texture_rectangle : enable
-// Auto-translated from the supplied HPL1 Cg shader; texture-unit suffixes preserve TEXUNIT semantics.
 varying vec4 hplColor0;
 varying vec4 hplTexCoord0;
 uniform float maxBlur;

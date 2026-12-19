@@ -1,0 +1,31 @@
+#version 120
+varying vec4 hplColor0;
+varying vec4 hplTex0;
+varying vec4 hplTex1;
+varying vec4 hplTexCoord0;
+varying vec4 hplTexCoord1;
+varying vec4 hplTexCoord2;
+varying vec4 hplTexCoord3;
+uniform mat4 worldViewProj;
+uniform vec3 lightPosition;
+void main() {
+    vec4 position = gl_Vertex;
+    vec4 oPosition = vec4(0.0);
+position.xyz -= lightPosition*(1-position.w);
+	
+	oPosition = (worldViewProj * position);
+    gl_Position = oPosition;
+    hplColor0 = gl_Color;
+    hplTexCoord0 = gl_MultiTexCoord0;
+    hplTexCoord1 = gl_MultiTexCoord1;
+    hplTexCoord2 = gl_MultiTexCoord2;
+    hplTexCoord3 = gl_MultiTexCoord3;
+    hplTex0 = gl_MultiTexCoord0;
+    hplTex1 = gl_MultiTexCoord1;
+
+    gl_FrontColor = hplColor0;
+    gl_TexCoord[0] = hplTexCoord0;
+    gl_TexCoord[1] = hplTexCoord1;
+    gl_TexCoord[2] = hplTexCoord2;
+    gl_TexCoord[3] = hplTexCoord3;
+}

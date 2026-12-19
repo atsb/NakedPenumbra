@@ -345,6 +345,17 @@ namespace hpl {
 		if(mpScreenBuffer[0] == NULL || mpScreenBuffer[1] == NULL) return;
 		if(!mpLowLevelGraphics->GetCaps(eGraphicCaps_TextureTargetRectangle)) return;
 
+		static bool sbLoggedPostEffectsState = false;
+		if(!sbLoggedPostEffectsState)
+		{
+			Log("PostEffects::Render state: active=%d bloom=%d spread=%.2f screen=%dx%d blurTex=%dx%d\n",
+				mbActive ? 1 : 0, mbBloomActive ? 1 : 0, mfBloomSpread,
+				(int)mvScreenSize.x, (int)mvScreenSize.y,
+				mpBloomBlurTexture ? (int)mpBloomBlurTexture->GetWidth() : 0,
+				mpBloomBlurTexture ? (int)mpBloomBlurTexture->GetHeight() : 0);
+			sbLoggedPostEffectsState = true;
+		}
+
 		if(mbActive==false ||
 			(	mImageTrailData.mbActive==false && mbBloomActive==false &&
 				mbMotionBlurActive==false && mbDofActive==false) )
@@ -499,6 +510,7 @@ namespace hpl {
 		//Set up things needed for blurring
 		mpLowLevelGraphics->SetDepthWriteActive(false);
 		mpLowLevelGraphics->SetDepthTestActive(false);
+		mpLowLevelGraphics->SetCullActive(false);
 		mpLowLevelGraphics->SetIdentityMatrix(eMatrix_ModelView);
 		mpLowLevelGraphics->SetOrthoProjection(mpLowLevelGraphics->GetVirtualSize(),-1000,1000);
 
@@ -539,6 +551,7 @@ namespace hpl {
 		}
 
 		//Set things back to normal
+		mpLowLevelGraphics->SetCullActive(true);
 		mpLowLevelGraphics->SetMatrix(eMatrix_Projection, pCam->GetProjectionMatrix());
 
 		///////////////////////////////////////////
@@ -737,6 +750,7 @@ namespace hpl {
            and the final bloom draw, not merely immediately before the composite. */
         mpLowLevelGraphics->SetAlphaTestActive(false);
         mpLowLevelGraphics->SetBlendActive(false);
+        mpLowLevelGraphics->SetCullActive(false);
         mpLowLevelGraphics->SetColorWriteActive(true, true, true, true);
 
 		//Copy screen to texture
@@ -790,6 +804,7 @@ namespace hpl {
 
         // Restore RGBA writes for subsequent effects and GUI rendering.
         mpLowLevelGraphics->SetColorWriteActive(true, true, true, true);
+        mpLowLevelGraphics->SetCullActive(true);
 
 		mpBloomVP->UnBind();
 		mpBloomFP->UnBind();

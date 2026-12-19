@@ -1,5 +1,4 @@
 #version 120
-// Auto-translated from the supplied HPL1 Cg shader; texture-unit suffixes preserve TEXUNIT semantics.
 varying vec4 hplColor0;
 varying vec4 hplTex0;
 varying vec4 hplTex1;
@@ -65,7 +64,6 @@ vec4 pos =		(modelView * position);
     hplTexCoord2 = gl_MultiTexCoord2;
     hplTexCoord3 = gl_MultiTexCoord3;
 
-    // Preserve original Cg COLOR/TEXCOORD semantics for fixed-function passes.
     gl_FrontColor = hplColor0;
     gl_TexCoord[0] = hplTexCoord0;
     gl_TexCoord[1] = hplTexCoord1;

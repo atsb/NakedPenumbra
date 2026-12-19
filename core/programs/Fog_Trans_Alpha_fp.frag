@@ -1,5 +1,4 @@
 #version 120
-// Translation of Fog_Trans_Alpha_fp.cg.
 varying vec4 hplColor0;
 varying vec4 hplTexCoord0;
 varying vec4 hplTexCoord1;

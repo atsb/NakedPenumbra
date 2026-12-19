@@ -22,9 +22,37 @@
 #include "System/LowLevelSystem.h"
 
 #include <dirent.h>
+#include <ctype.h>
 #include <fnmatch.h>
 #include <stdio.h>
 #include <sys/stat.h>
+
+namespace {
+    bool WildcardMatchCaseInsensitive(const char* pattern, const char* str)
+    {
+        if (!pattern || !str) return false;
+        while (*pattern)
+        {
+            if (*pattern == '*')
+            {
+                ++pattern;
+                if (!*pattern) return true;
+                while (*str)
+                {
+                    if (WildcardMatchCaseInsensitive(pattern, str)) return true;
+                    ++str;
+                }
+                return false;
+            }
+            if (!*str) return false;
+            if (*pattern != '?' && tolower((unsigned char)*pattern) != tolower((unsigned char)*str))
+                return false;
+            ++pattern;
+            ++str;
+        }
+        return *str == '\0';
+    }
+}
 
 namespace hpl {
 
@@ -73,7 +101,7 @@ namespace hpl {
                 continue;
             }
 
-            if (!sMask.empty() && fnmatch(sMask.c_str(), pEntry->d_name, FNM_CASEFOLD) != 0)
+            if (!sMask.empty() && !WildcardMatchCaseInsensitive(sMask.c_str(), pEntry->d_name))
                 continue;
 
             tString sFullPath = sDir + pEntry->d_name;

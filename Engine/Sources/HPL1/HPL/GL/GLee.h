@@ -36,6 +36,10 @@
 #ifndef __glee_h_
 #define __glee_h_
 
+#if defined(__ANDROID__) || defined(HPL_USE_GLES)
+#include "Implementation/HplGLES.h"
+#else
+
 #ifdef __gl_h_
 	#error gl.h included before glee.h
 #endif
@@ -17652,5 +17656,7 @@ GLEE_EXTERN const char * GLeeGetExtStrGLX( void );
 #ifdef __cplusplus
 }	/* end C linkage */
 #endif
+
+#endif /* !(__ANDROID__ || HPL_USE_GLES) */
 
 #endif /* __glee_h_ defined */
