@@ -185,7 +185,7 @@ jobs:
           if-no-files-found: error
 
   build-android:
-    name: Build (Android arm64-v8a)
+    name: Build (Android arm64-v8a + x86_64)
     runs-on: ubuntu-latest
 
     steps:
@@ -226,6 +226,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "ANDROID_CMAKE_VERSION=3.31.6" >> "$GITHUB_ENV"
+          echo "ANDROID_ABIS=arm64-v8a,x86_64" >> "$GITHUB_ENV"
 
       - name: Configure vcpkg binary cache
         shell: bash
@@ -233,13 +234,13 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/vcpkg-cache"
           echo "VCPKG_DEFAULT_BINARY_CACHE=${RUNNER_TEMP}/vcpkg-cache" >> "$GITHUB_ENV"
 
-      - name: Cache vcpkg binary artifacts (arm64-android-release)
+      - name: Cache vcpkg binary artifacts (Android arm64 + x86_64)
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-arm64-android-release-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-android-arm64-x64-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
-            vcpkg-arm64-android-release-
+            vcpkg-android-arm64-x64-
 
       - name: Update preinstalled vcpkg (if available)
         shell: bash
@@ -257,7 +258,7 @@ jobs:
             echo "vcpkg HEAD: $(git -C "${VCPKG_INSTALLATION_ROOT}" rev-parse --short HEAD)"
           fi
 
-      - name: Install Android arm64-v8a dependencies via vcpkg
+      - name: Install Android arm64-v8a and x86_64 dependencies via vcpkg
         shell: bash
         run: |
           VCPKG_BIN="${VCPKG_INSTALLATION_ROOT}/vcpkg"
@@ -265,6 +266,21 @@ jobs:
             --triplet=arm64-android-release \
             --x-install-root="$PWD/android/vcpkg_installed" \
             --overlay-triplets="$PWD/cmake/vcpkg-triplets"
+          "$VCPKG_BIN" install \
+            --triplet=x64-android-release \
+            --x-install-root="$PWD/android/vcpkg_installed" \
+            --overlay-triplets="$PWD/cmake/vcpkg-triplets"
+
+      - name: Dump Android vcpkg diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -n "${VCPKG_INSTALLATION_ROOT:-}" ] && [ -d "${VCPKG_INSTALLATION_ROOT}/buildtrees" ]; then
+            for f in $(find "${VCPKG_INSTALLATION_ROOT}/buildtrees" -maxdepth 2 -name "install-*-out.log" -o -name "*-err.log" 2>/dev/null | head -n 6); do
+              echo "=== $f (last 80 lines) ==="
+              tail -n 80 "$f"
+            done
+          fi
 
       - name: Sync core shaders into Android APK assets
         shell: bash
@@ -273,16 +289,17 @@ jobs:
           mkdir -p android/app/src/main/assets/core
           cp -R core/* android/app/src/main/assets/core/
 
-      - name: Build Android Release APK
+      - name: Build Android Universal Release APK
         working-directory: android
         run: gradle :app:assembleRelease --console=plain
 
-      - name: Verify Android APK
+      - name: Verify Android Universal APK
         shell: bash
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
           unzip -l "$APK" | grep -q "lib/arm64-v8a/libmain.so"
+          unzip -l "$APK" | grep -q "lib/x86_64/libmain.so"
           unzip -l "$APK" | grep -q "assets/core/programs/Fallback01_Diffuse_Light_p1_vp.vert"
           ls -lh "$APK"
 
@@ -290,7 +307,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp -f android/app/build/outputs/apk/release/app-release.apk dist/PenumbraOverture-android-arm64.apk
+          cp -f android/app/build/outputs/apk/release/app-release.apk dist/PenumbraOverture-android-universal.apk
           for doc in README.md README COPYING COPYING.txt LICENSE LICENSE.md LICENSE.txt; do
             if [ -f "$doc" ]; then
               cp -f "$doc" dist/
@@ -300,6 +317,6 @@ jobs:
       - name: Upload Android build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PenumbraOverture-android-arm64
+          name: PenumbraOverture-android
           path: dist/
           if-no-files-found: error

@@ -15,15 +15,23 @@ android {
         versionName = "1.0.0"
 
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            val envAbis = providers.environmentVariable("ANDROID_ABIS").orNull
+            if (!envAbis.isNullOrBlank()) {
+                abiFilters += envAbis.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            } else {
+                abiFilters += "arm64-v8a"
+                if (File(rootProject.projectDir, "vcpkg_installed/x64-android-release").isDirectory) {
+                    abiFilters += "x86_64"
+                }
+            }
         }
 
         externalNativeBuild {
             cmake {
-                val vcpkgPrefix = File(rootProject.projectDir, "vcpkg_installed/arm64-android-release").absolutePath.replace("\\", "/")
+                val vcpkgRoot = File(rootProject.projectDir, "vcpkg_installed").absolutePath.replace("\\", "/")
                 arguments(
                     "-DANDROID_STL=c++_shared",
-                    "-DPENUMBRA_ANDROID_VCPKG_PREFIX=$vcpkgPrefix",
+                    "-DPENUMBRA_ANDROID_VCPKG_ROOT=$vcpkgRoot",
                     "-DPENUMBRA_COPY_CORE_ASSETS=OFF",
                     "-DPENUMBRA_COPY_GAME_DATA=OFF"
                 )

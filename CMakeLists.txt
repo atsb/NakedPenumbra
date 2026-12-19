@@ -122,8 +122,17 @@ project(NakedPenumbra
 )
 
 if(ANDROID)
+    if(NOT DEFINED PENUMBRA_ANDROID_VCPKG_ROOT OR PENUMBRA_ANDROID_VCPKG_ROOT STREQUAL "")
+        set(PENUMBRA_ANDROID_VCPKG_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/android/vcpkg_installed" CACHE PATH
+            "vcpkg installed root for Android dependencies")
+    endif()
+    if(ANDROID_ABI STREQUAL "x86_64")
+        set(_penumbra_android_triplet "x64-android-release")
+    else()
+        set(_penumbra_android_triplet "arm64-android-release")
+    endif()
     if(NOT DEFINED PENUMBRA_ANDROID_VCPKG_PREFIX OR PENUMBRA_ANDROID_VCPKG_PREFIX STREQUAL "")
-        set(PENUMBRA_ANDROID_VCPKG_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/android/vcpkg_installed/arm64-android-release" CACHE PATH
+        set(PENUMBRA_ANDROID_VCPKG_PREFIX "${PENUMBRA_ANDROID_VCPKG_ROOT}/${_penumbra_android_triplet}" CACHE PATH
             "vcpkg installed prefix for Android dependencies")
     endif()
     list(PREPEND CMAKE_PREFIX_PATH "${PENUMBRA_ANDROID_VCPKG_PREFIX}")
