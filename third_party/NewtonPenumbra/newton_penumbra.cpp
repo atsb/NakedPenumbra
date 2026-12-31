@@ -364,6 +364,8 @@ struct MaterialViewImpl {
 };
 
 struct BodyImpl {
+    // Drag of liquids for the current step, see NewtonBodyAddBuoyancyForce.
+    dFloat linearViscosity = 0, angularViscosity = 0;
     WorldImpl* world = nullptr;
     CollisionImpl* collision = nullptr;
     std::uint64_t id = 0;
@@ -4015,6 +4017,7 @@ void NewtonUpdate(const NewtonWorld* worldHandleArg, dFloat timestep) {
             }
             if (b->mass > kEpsilon) {
                 b->velocity += b->force * (timestep / b->mass);
+                b->velocity = b->velocity / (1 + b->linearViscosity * timestep / b->mass);
                 // Newton applies linear damping per step as 1 - damping * 0.02.
                 b->velocity = b->velocity *
                               std::max<dFloat>(0, 1 - b->linearDamping * static_cast<dFloat>(0.02));
@@ -4029,6 +4032,13 @@ void NewtonUpdate(const NewtonWorld* worldHandleArg, dFloat timestep) {
                 // Apply per-axis angular damping in body-local space so asymmetric
                 // damping coefficients remain orientation-independent.
                 Vec3 localOmega = inverseTransformDirection(b->matrix, b->omega);
+                const dFloat angularDrag = b->angularViscosity * timestep;
+                if (b->inertia[0] > kEpsilon)
+                    localOmega.x /= 1 + angularDrag / b->inertia[0];
+                if (b->inertia[1] > kEpsilon)
+                    localOmega.y /= 1 + angularDrag / b->inertia[1];
+                if (b->inertia[2] > kEpsilon)
+                    localOmega.z /= 1 + angularDrag / b->inertia[2];
                 localOmega.x *=
                     std::max<dFloat>(0, 1 - b->angularDamping[0] * static_cast<dFloat>(0.02));
                 localOmega.y *=
@@ -4653,6 +4663,7 @@ void NewtonUpdate(const NewtonWorld* worldHandleArg, dFloat timestep) {
             if (b) {
                 b->force = {};
                 b->torque = {};
+                b->linearViscosity = b->angularViscosity = 0;
             }
         const auto updateEnd = std::chrono::steady_clock::now();
         traceStartupLog(updateId,
@@ -5637,12 +5648,14 @@ void NewtonBodyAddBuoyancyForce(const NewtonBody* body, dFloat density, dFloat l
     const dFloat volume = NewtonConvexCollisionCalculateVolume(collisionHandle(b->collision));
     const Vec3 g = load3(gravity);
     const Vec3 buoyant = g * (-std::max<dFloat>(0, density) * volume * submerged);
-    const Vec3 drag = b->velocity * (-std::max<dFloat>(0, linearViscosity));
-    b->force += buoyant + drag;
+    b->force += buoyant;
+    // The integration applies the drag implicitly. As an explicit force it overshoots on
+    // light bodies and makes them spin faster with every step until they are lost.
+    b->linearViscosity += std::max<dFloat>(0, linearViscosity);
+    b->angularViscosity += std::max<dFloat>(0, angularViscosity);
     // Apply buoyancy at the submerged centroid to produce natural righting torque.
     const dFloat subCentreOffset = -halfDepth * static_cast<dFloat>(0.5) * (1 - submerged);
-    b->torque +=
-        cross(normal * subCentreOffset, buoyant) - b->omega * std::max<dFloat>(0, angularViscosity);
+    b->torque += cross(normal * subCentreOffset, buoyant);
     b->sleeping = 0;
     b->freezeCounter = 0;
 }
