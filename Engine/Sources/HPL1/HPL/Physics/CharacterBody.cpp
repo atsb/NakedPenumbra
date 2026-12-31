@@ -247,7 +247,11 @@ namespace hpl {
 			}*/
 
 			vPoint = vPoint / fNumPoints;
-			apBody->AddForceAtPosition(cVector3f(0,mpCharBody->GetMass() * -9.8f + fForceAdd,0), vPoint);
+			// Light things, for example a plank that the player holds, would be pushed through
+			// the floor by the full weight. From 20 kg on this makes no difference.
+			const float fMaxAcceleration = 30.0f;
+			const float fWeight = cMath::Min(mpCharBody->GetMass() * 9.8f, apBody->GetMass() * fMaxAcceleration);
+			apBody->AddForceAtPosition(cVector3f(0,-fWeight + fForceAdd,0), vPoint);
 		}
 
 		if(mpCharBody->mpCallback)
