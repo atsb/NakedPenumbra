@@ -270,6 +270,8 @@ bool cGameItemType_GlowStick::OnAction(cInventoryItem *apItem, int alActionNum)
 		{
 			mpInit->mpPlayer->GetGlowStick()->SetActive(true);
 			mpInit->mpPlayer->GetFlashLight()->SetActive(false);
+			// Otherwise it goes on using its light after the hand model is deleted.
+			mpInit->mpPlayer->GetFlare()->SetActive(false);
 		}
 	}
 
