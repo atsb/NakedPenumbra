@@ -38,6 +38,8 @@
 
 #include "Math/Math.h"
 
+#include <string.h>
+
 namespace hpl {
 
 	//------------------------------------------------------------------------
@@ -78,9 +80,7 @@ namespace hpl {
 
 		/////////////////////////////////////////////////
 		// LOAD CACHE
-		if(bLoadCache)
-		{
-			return LoadStructures(sCacheFile,
+		if(bLoadCache && LoadStructures(sCacheFile,
 				apColladaImageVec,
 				apColladaTextureVec,
 				apColladaMaterialVec,
@@ -88,7 +88,9 @@ namespace hpl {
 				apColladaGeometryVec,
 				apColladaControllerVec,
 				apColladaAnimVec,
-				apColladaScene);
+				apColladaScene))
+		{
+			return true;
 		}
 
 		Log("Cache out of date! Reloading collada file '%s'\n",asFile.c_str());
@@ -840,6 +842,23 @@ namespace hpl {
 	static void LoadGeometryVec(TiXmlElement *apRootElem, tColladaGeometryVec *apColladaGeometryVec);
 	static void LoadScene(TiXmlElement *apRootElem, cColladaScene *apColladaScene);
 
+	/** Older versions saved tangents that are not numbers, like -nan(ind) or 1.#IND. */
+	static bool HasBrokenTangents(TiXmlElement *apRootElem)
+	{
+		TiXmlElement *pGeometryRootElem = apRootElem->FirstChildElement("GeometryRoot");
+		TiXmlElement *pGeometryElem = pGeometryRootElem ? pGeometryRootElem->FirstChildElement() : NULL;
+		for(; pGeometryElem != NULL; pGeometryElem = pGeometryElem->NextSiblingElement())
+		{
+			TiXmlElement *pVertexVecElem = pGeometryElem->FirstChildElement("VertexVec");
+			TiXmlElement *pDataElem = pVertexVecElem ? pVertexVecElem->FirstChildElement("Tangents") : NULL;
+			TiXmlNode *pText = pDataElem ? pDataElem->FirstChild() : NULL;
+			if(pText && strpbrk(pText->Value(),"nN#")) return true;
+		}
+		return false;
+	}
+
+	//-----------------------------------------------------------------------
+
 	bool cMeshLoaderCollada::LoadStructures(const tString &asFile,
 		tColladaImageVec *apColladaImageVec,
 		tColladaTextureVec *apColladaTextureVec,
@@ -864,6 +883,13 @@ namespace hpl {
 		//Log("Loading cached collada XML file '%s' took: %d ms\n",asFile.c_str(),lTime);
 
 		TiXmlElement *pRootElem = pXmlDoc->RootElement();
+
+		//Before anything is filled in, so that the mesh can be loaded from its own file instead.
+		if(apColladaGeometryVec && HasBrokenTangents(pRootElem))
+		{
+			hplDelete(pXmlDoc);
+			return false;
+		}
 
 		if(apColladaImageVec)		LoadImageVec(pRootElem,apColladaImageVec);
 		if(apColladaTextureVec)		LoadTextureVec(pRootElem,apColladaTextureVec);
